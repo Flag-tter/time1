@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Quest Coins</title>
+<style>
+/* ============================================================
+   QUEST COINS — a cozy family quest & reward economy
+   Design tokens: warm "storybook meadow" palette, rounded
+   friendly system typography (no external assets = fully
+   offline-safe on iPad Safari), soft shadows, spring motion.
+   ============================================================ */
+:root{
+  --sun:#FFC93C; --sun-dk:#F0A500;
+  --coral:#FF7A6E; --coral-dk:#E85A4F;
+  --leaf:#4CAF7D; --leaf-dk:#39906A;
+  --sky:#5FC4E8; --sky-dk:#2FA5CE;
+  --grape:#A78BFA; --grape-dk:#8567E0;
+  --bg:#FFF7E9; --bg2:#FFEFD6;
+  --card:#FFFFFF; --ink:#4A3728; --ink-soft:#8A7364;
+  --line:#F1E2C8;
+  --radius:22px; --radius-sm:14px;
+  --shadow: 0 8px 0 rgba(74,55,40,.10), 0 14px 24px rgba(74,55,40,.10);
+  --shadow-sm: 0 4px 0 rgba(74,55,40,.10), 0 6px 12px rgba(74,55,40,.08);
+  --shadow-lift: 0 14px 10px rgba(74,55,40,.06), 0 22px 34px rgba(74,55,40,.14);
+  --safe-t: env(safe-area-inset-top,0px); --safe-b: env(safe-area-inset-bottom,0px);
+  --safe-l: env(safe-area-inset-left,0px); --safe-r: env(safe-area-inset-right,0px);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", system-ui, sans-serif;
+  --ease-spring: cubic-bezier(.22,1,.36,1);
+  --ease-out: cubic-bezier(.16,.8,.3,1);
+  --ease-pop: cubic-bezier(.34,1.56,.64,1);
+  --content-w: 720px;
+}
+[data-theme="ocean"]{ --sun:#5FC4E8; --sun-dk:#2FA5CE; --coral:#FF9F6E; --coral-dk:#E8794F; --leaf:#3FBFB0; --leaf-dk:#2E9C8F; --bg:#EAF7FB; --bg2:#D9F0F7; --card:#FFFFFF; --ink:#0F3B4D; --ink-soft:#5D8898; --line:#D3EEF5; }
+[data-theme="forest"]{ --sun:#8FCB6E; --sun-dk:#6DA84F; --coral:#E8A25A; --coral-dk:#C97F38; --leaf:#4F8F5B; --leaf-dk:#3A6D45; --bg:#F3F7EC; --bg2:#E4EFD6; --card:#FFFFFF; --ink:#2E3D22; --ink-soft:#6E8060; --line:#DEE9CC; }
+[data-theme="galaxy"]{ --sun:#B98CFF; --sun-dk:#8F5FE0; --coral:#FF6EC7; --coral-dk:#E24FAE; --leaf:#5FE0C7; --leaf-dk:#37B79F; --bg:#181235; --bg2:#241A4A; --card:#2A1F52; --ink:#F1EAFF; --ink-soft:#B3A3E0; --line:#3B2C6E; }
+[data-theme="candy"]{ --sun:#FFD1EC; --sun-dk:#FF9ED6; --coral:#FF6E9C; --coral-dk:#E8507F; --leaf:#8CE0C8; --leaf-dk:#5EC2A5; --bg:#FFF3FA; --bg2:#FFE3F2; --card:#FFFFFF; --ink:#5C2E4A; --ink-soft:#9C6E88; --line:#FBDCEF; }
+[data-theme="castle"]{ --sun:#E8C468; --sun-dk:#C9A23F; --coral:#B5654F; --coral-dk:#8F4A38; --leaf:#6E8F5C; --leaf-dk:#526B44; --bg:#F2E9D8; --bg2:#E6D6B8; --card:#FFFBF2; --ink:#3B2E20; --ink-soft:#7A6A52; --line:#DDC79E; }
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none;}
+html,body{height:100%;}
+html{ scroll-behavior:smooth; }
+body{
+  margin:0; font-family:var(--font); background:var(--bg); color:var(--ink);
+  min-height:100dvh; overscroll-behavior:none; -webkit-overflow-scrolling:touch;
+  user-select:none; transition:background .45s var(--ease-out), color .45s var(--ease-out);
+}
+[data-anim="off"] *{ animation-duration:0.001s !important; transition-duration:0.001s !important; }
+button,input,select,textarea{ font-family:var(--font); font-size:16px; }
+button{ -webkit-appearance:none; appearance:none; border:none; cursor:pointer; touch-action:manipulation; transition:transform .18s var(--ease-spring), box-shadow .18s var(--ease-out), background-color .2s var(--ease-out), opacity .2s; }
+h1,h2,h3,h4,p{ margin:0; }
+::-webkit-scrollbar{ display:none; }
+
+/* Hover affordances only kick in on pointer devices (iPad + trackpad, mouse) */
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{ transform:translateY(-2px); filter:brightness(1.04); }
+  .card:hover, .questCard:hover, .rewardCard:hover, .approvalCard:hover, .badge:not(.locked):hover{ transform:translateY(-3px); box-shadow:var(--shadow-lift); }
+  .tabbtn:hover{ color:var(--leaf-dk); }
+  .pinDoor:hover, .closeX:hover{ transform:scale(1.08); }
+  .colorDot:hover, .favStar:hover{ transform:scale(1.12); }
+}
+
+#app{ min-height:100dvh; min-height:-webkit-fill-available; display:flex; flex-direction:column; position:relative; overflow-x:hidden; }
+
+/* ---------- Header ---------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:calc(14px + var(--safe-t)) 18px 14px; padding-left:calc(18px + var(--safe-l)); padding-right:calc(18px + var(--safe-r));
+  background:linear-gradient(180deg, var(--bg2), var(--bg));
+  position:sticky; top:0; z-index:20;
+}
+.brand{ display:flex; align-items:center; gap:8px; font-weight:800; font-size:19px; letter-spacing:.2px;}
+.brand .chest{ font-size:26px; filter:drop-shadow(0 3px 0 rgba(0,0,0,.08)); }
+.pinDoor{ width:38px; height:38px; border-radius:50%; background:var(--card); box-shadow:var(--shadow-sm); display:flex; align-items:center; justify-content:center; font-size:17px; opacity:.55; transition:transform .2s var(--ease-spring), opacity .2s; }
+.pinDoor:active{ transform:scale(.88); }
+
+/* ---------- Layout ---------- */
+main{ flex:1; padding:10px 16px calc(96px + var(--safe-b)); padding-left:calc(16px + var(--safe-l)); padding-right:calc(16px + var(--safe-r)); max-width:var(--content-w); width:100%; margin:0 auto; position:relative; }
+.view{ display:none; }
+.view.active{ display:block; animation:viewInR .38s var(--ease-out) both; }
+.view.active.dirL{ animation-name:viewInL; }
+.view.leaving{ display:block; position:absolute; top:10px; left:16px; right:16px; animation:viewOutL .22s var(--ease-out) both; pointer-events:none; }
+.view.leaving.dirL{ animation-name:viewOutR; }
+@keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+@keyframes viewInR{ from{opacity:0; transform:translate3d(18px,6px,0) scale(.99);} to{opacity:1; transform:translate3d(0,0,0) scale(1);} }
+@keyframes viewInL{ from{opacity:0; transform:translate3d(-18px,6px,0) scale(.99);} to{opacity:1; transform:translate3d(0,0,0) scale(1);} }
+@keyframes viewOutL{ from{opacity:1; transform:translate3d(0,0,0);} to{opacity:0; transform:translate3d(-14px,0,0);} }
+@keyframes viewOutR{ from{opacity:1; transform:translate3d(0,0,0);} to{opacity:0; transform:translate3d(14px,0,0);} }
+
+.section-title{ font-size:15px; font-weight:800; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.6px; margin:22px 2px 10px; display:flex; align-items:center; gap:6px; }
+.section-title:first-child{ margin-top:4px; }
+
+/* ---------- Cards ---------- */
+.card{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow-sm); padding:16px; margin-bottom:12px; transition:transform .25s var(--ease-out), box-shadow .25s var(--ease-out); }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+
+/* ---------- Coin Bank (signature element) ---------- */
+.bankWrap{ position:relative; background:linear-gradient(160deg, var(--sun), var(--coral)); border-radius:28px; padding:22px 18px 18px; box-shadow:var(--shadow); overflow:hidden; color:#472B12; }
+[data-theme="galaxy"] .bankWrap{ color:#241541; }
+.bankWrap::before{ content:""; position:absolute; inset:0; background:radial-gradient(circle at 85% -10%, rgba(255,255,255,.5), transparent 55%); }
+.bankTop{ display:flex; justify-content:space-between; align-items:flex-start; position:relative; z-index:2;}
+.bankLabel{ font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.7px; opacity:.75; }
+.bankCoins{ font-size:46px; font-weight:900; line-height:1.05; margin-top:2px; }
+.chestIcon{ font-size:58px; transform:rotate(-4deg); filter:drop-shadow(0 6px 0 rgba(0,0,0,.12)); transition:transform .25s; }
+.chestIcon.bump{ animation:chestBump .55s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chestBump{ 0%{transform:rotate(-4deg) scale(1);} 30%{transform:rotate(6deg) scale(1.18);} 60%{transform:rotate(-8deg) scale(1.05);} 100%{transform:rotate(-4deg) scale(1);} }
+.bankStats{ display:flex; gap:8px; margin-top:16px; position:relative; z-index:2; }
+.bankStat{ flex:1; background:rgba(255,255,255,.35); border-radius:14px; padding:8px 10px; backdrop-filter:blur(2px); }
+.bankStat b{ display:block; font-size:17px; }
+.bankStat span{ font-size:11px; font-weight:700; opacity:.8; }
+.coinFly{ position:fixed; font-size:22px; z-index:999; pointer-events:none; }
+
+/* ---------- Player profile ---------- */
+.profileRow{ display:flex; align-items:center; gap:14px; }
+.avatarCircle{ width:64px; height:64px; border-radius:50%; background:var(--bg2); display:flex; align-items:center; justify-content:center; font-size:34px; border:3px solid var(--sun); flex-shrink:0; }
+.profileInfo{ flex:1; min-width:0; }
+.profileName{ font-weight:800; font-size:18px; }
+.profileTitle{ font-size:13px; color:var(--ink-soft); font-weight:700; }
+.xpBarWrap{ margin-top:8px; }
+.xpTrack{ height:12px; background:var(--bg2); border-radius:8px; overflow:hidden; }
+.xpFill{ height:100%; background:linear-gradient(90deg, var(--grape), var(--sky)); border-radius:8px; transition:width .7s var(--ease-spring); }
+.xpText{ font-size:11px; color:var(--ink-soft); font-weight:700; margin-top:4px; }
+.levelBadge{ background:var(--grape); color:#fff; font-weight:900; font-size:13px; border-radius:12px; padding:4px 10px; flex-shrink:0; }
+
+/* ---------- Quest cards ---------- */
+.questCard{ display:flex; gap:12px; align-items:flex-start; border-left:8px solid var(--leaf); background:var(--card); border-radius:var(--radius-sm); box-shadow:var(--shadow-sm); padding:14px; margin-bottom:10px; transition:transform .2s var(--ease-out), box-shadow .2s var(--ease-out); }
+.questCard:active{ transform:scale(.98); }
+.questEmoji{ font-size:34px; flex-shrink:0; }
+.questBody{ flex:1; min-width:0; }
+.questTitle{ font-weight:800; font-size:16px; }
+.questDesc{ font-size:13px; color:var(--ink-soft); margin-top:2px; }
+.questMeta{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.pill{ font-size:11px; font-weight:800; padding:4px 9px; border-radius:20px; background:var(--bg2); color:var(--ink-soft); }
+.pill.coin{ background:#FFF1C2; color:#8A6A00; }
+.pill.xp{ background:#EDE3FF; color:#5B3FA0; }
+.btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:800; border-radius:16px; padding:12px 18px; box-shadow:var(--shadow-sm); transition:transform .16s var(--ease-spring), box-shadow .16s var(--ease-out), filter .16s var(--ease-out); }
+.btn:active{ transform:scale(.94) translateY(2px); box-shadow:0 2px 0 rgba(74,55,40,.1); }
+.btn.primary{ background:var(--leaf); color:#fff; }
+.btn.warm{ background:var(--sun); color:#4A3410; }
+.btn.pink{ background:var(--coral); color:#fff; }
+.btn.ghost{ background:var(--bg2); color:var(--ink); box-shadow:none; }
+.btn.small{ padding:8px 12px; font-size:13px; border-radius:12px; }
+.btn.block{ width:100%; }
+.btn:disabled{ opacity:.4; }
+.questFoot{ margin-top:10px; display:flex; justify-content:flex-end; }
+
+/* mission/challenge banners */
+.missionCard{ background:linear-gradient(135deg, var(--sky), var(--grape)); color:#fff; border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm); }
+.missionCard .tag{ font-size:11px; font-weight:800; text-transform:uppercase; opacity:.85; }
+.missionCard h3{ font-size:18px; margin:4px 0 6px; }
+.missionProg{ height:10px; background:rgba(255,255,255,.35); border-radius:8px; overflow:hidden; margin-top:8px;}
+.missionProg i{ display:block; height:100%; background:#fff; border-radius:8px; transition:width .5s; }
+
+/* badges / stickers */
+.badgeGrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.badge{ aspect-ratio:1; background:var(--card); border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:var(--shadow-sm); font-size:26px; gap:2px; text-align:center; padding:4px; transition:transform .25s var(--ease-out), box-shadow .25s var(--ease-out), filter .3s, opacity .3s; }
+.badge.locked{ filter:grayscale(1); opacity:.35; }
+.badge:active{ transform:scale(.94); }
+.badge span{ font-size:9px; font-weight:800; color:var(--ink-soft); }
+
+/* shop */
+.rewardCard{ background:var(--card); border-radius:var(--radius-sm); box-shadow:var(--shadow-sm); padding:14px; margin-bottom:10px; display:flex; gap:12px; align-items:center; transition:transform .2s var(--ease-out), box-shadow .2s var(--ease-out); }
+.rewardCard:active{ transform:scale(.98); }
+.rewardEmoji{ font-size:34px; }
+.rewardBody{ flex:1; }
+.rewardTitle{ font-weight:800; }
+.rewardDesc{ font-size:12px; color:var(--ink-soft); }
+.rewardCost{ font-weight:900; color:var(--sun-dk); font-size:14px; margin-top:4px;}
+
+/* ---------- Bottom nav ---------- */
+.tabbar{ position:fixed; bottom:0; left:0; right:0; z-index:30; background:var(--card); border-top:1px solid var(--line);
+  display:flex; justify-content:center; padding:8px calc(6px + var(--safe-l)) calc(8px + var(--safe-b)) calc(6px + var(--safe-r)); box-shadow:0 -6px 18px rgba(74,55,40,.08); }
+.tabbarInner{ max-width:var(--content-w); }
+.tabbarInner{ position:relative; display:flex; width:100%; }
+.tabIndicator{ position:absolute; top:0; bottom:0; left:0; width:25%; border-radius:14px; background:var(--bg2); z-index:0; transition:transform .32s var(--ease-spring); }
+.tabbtn{ position:relative; z-index:1; flex:1; background:none; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; border-radius:14px; color:var(--ink-soft); font-weight:800; font-size:10px; transition:color .25s var(--ease-out), transform .18s var(--ease-spring); }
+.tabbtn .ic{ font-size:22px; display:inline-block; transition:transform .32s var(--ease-pop); }
+.tabbtn.active{ color:var(--leaf-dk); }
+.tabbtn.active .ic{ transform:translateY(-2px) scale(1.12); }
+.tabbtn:active{ transform:scale(.92); }
+
+/* ---------- Modals ---------- */
+.overlay{ position:fixed; inset:0; background:rgba(30,20,10,.45); backdrop-filter:blur(2px); z-index:100; display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none; transition:opacity .3s var(--ease-out); }
+.overlay.open{ opacity:1; pointer-events:auto; }
+.sheet{ background:var(--bg); width:100%; max-width:720px; max-height:88dvh; overflow-y:auto; border-radius:26px 26px 0 0; padding:18px 18px calc(30px + var(--safe-b)); transform:translateY(30px) scale(.99); transition:transform .38s var(--ease-spring); }
+.overlay.open .sheet{ transform:translateY(0) scale(1); }
+.sheetHandle{ width:44px; height:5px; background:var(--line); border-radius:4px; margin:0 auto 14px; }
+.sheetTitle{ font-size:20px; font-weight:900; margin-bottom:14px; }
+.closeX{ position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:50%; background:var(--bg2); font-size:15px; }
+.field{ margin-bottom:12px; }
+.field label{ display:block; font-size:12px; font-weight:800; color:var(--ink-soft); margin-bottom:5px; }
+.field input, .field select, .field textarea{ width:100%; padding:12px 12px; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--ink); }
+.field textarea{ resize:none; min-height:60px; }
+.rowFields{ display:flex; gap:10px; }
+.rowFields > .field{ flex:1; }
+.colorRow{ display:flex; gap:8px; flex-wrap:wrap; }
+.colorDot{ width:30px; height:30px; border-radius:50%; box-shadow:var(--shadow-sm); border:3px solid transparent; }
+.colorDot.sel{ border-color:var(--ink); }
+.toggleRow{ display:flex; align-items:center; justify-content:space-between; padding:10px 2px; }
+.switch{ width:46px; height:26px; border-radius:20px; background:var(--line); position:relative; transition:background .2s; }
+.switch.on{ background:var(--leaf); }
+.switch i{ position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 2px 4px rgba(0,0,0,.2); }
+.switch.on i{ transform:translateX(20px); }
+
+/* PIN pad */
+.pinDots{ display:flex; gap:14px; justify-content:center; margin:14px 0 22px; }
+.pinDots i{ width:16px; height:16px; border-radius:50%; background:var(--line); display:block; }
+.pinDots i.filled{ background:var(--sun-dk); }
+.pinPad{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:280px; margin:0 auto; }
+.pinKey{ aspect-ratio:1; border-radius:50%; background:var(--card); box-shadow:var(--shadow-sm); font-size:22px; font-weight:800; }
+.pinKey:active{ transform:scale(.9); }
+
+/* parent nav */
+.parentNav{ display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; }
+.parentNav button{ flex-shrink:0; background:var(--card); box-shadow:var(--shadow-sm); padding:9px 14px; border-radius:14px; font-weight:800; font-size:13px; color:var(--ink-soft); }
+.parentNav button.active{ background:var(--grape); color:#fff; }
+
+.empty{ text-align:center; padding:30px 10px; color:var(--ink-soft); font-weight:700; font-size:14px; }
+.hr{ height:1px; background:var(--line); margin:14px 0; }
+
+/* confetti */
+.confetti{ position:fixed; top:-10px; z-index:999; pointer-events:none; border-radius:2px; }
+.levelPopup{ position:fixed; inset:0; z-index:998; display:flex; align-items:center; justify-content:center; background:rgba(30,20,10,.5); animation:fadeUp .3s; }
+.levelPopup .box{ background:var(--card); border-radius:26px; padding:30px 26px; text-align:center; box-shadow:var(--shadow); max-width:280px; }
+.levelPopup .big{ font-size:54px; }
+.levelPopup h2{ font-size:22px; margin:8px 0 4px; }
+.levelPopup p{ color:var(--ink-soft); font-weight:700; font-size:13px; }
+
+.toast{ position:fixed; bottom:calc(100px + var(--safe-b)); left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:12px 18px; border-radius:16px; font-weight:700; font-size:13px; z-index:200; opacity:0; transition:opacity .3s var(--ease-out), transform .35s var(--ease-spring); max-width:80%; text-align:center; }
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+.histRow{ display:flex; justify-content:space-between; align-items:center; padding:10px 4px; border-bottom:1px solid var(--line); font-size:13px; gap:8px; }
+.histRow:last-child{ border-bottom:none; }
+.histMain{ font-weight:700; }
+.histSub{ color:var(--ink-soft); font-size:11px; }
+.chip{ font-size:10px; font-weight:800; padding:3px 8px; border-radius:10px; background:var(--bg2); color:var(--ink-soft); flex-shrink:0;}
+
+.bars{ display:flex; align-items:flex-end; gap:6px; height:90px; margin-top:10px;}
+.bars .col{ flex:1; background:linear-gradient(180deg,var(--sun),var(--coral)); border-radius:6px 6px 2px 2px; min-height:4px; position:relative; }
+.bars .colLbl{ position:absolute; bottom:-18px; left:0; right:0; text-align:center; font-size:9px; color:var(--ink-soft); font-weight:700;}
+
+.seasonDeco{ position:fixed; top:0; left:0; right:0; height:40px; pointer-events:none; z-index:5; overflow:hidden; opacity:.5; }
+.seasonDeco span{ position:absolute; font-size:18px; animation:seasonFall linear infinite; }
+@keyframes seasonFall{ from{transform:translateY(-30px) rotate(0deg);} to{transform:translateY(100dvh) rotate(360deg);} }
+
+.approvalCard{ background:var(--card); border-radius:var(--radius-sm); box-shadow:var(--shadow-sm); padding:14px; margin-bottom:10px; transition:transform .2s var(--ease-out), box-shadow .2s var(--ease-out); }
+.approvalHead{ display:flex; gap:10px; align-items:center; }
+.approvalActions{ display:flex; gap:8px; margin-top:10px; }
+.approvalActions .btn{ flex:1; }
+.approvalBulk{ display:flex; gap:8px; margin-bottom:10px; }
+.approvalBulk .btn{ flex:1; }
+
+/* ---------- Favorites ---------- */
+.favStar{ font-size:20px; flex-shrink:0; opacity:.35; transition:transform .15s, opacity .15s; padding:2px; }
+.favStar.on{ opacity:1; transform:scale(1.15); filter:drop-shadow(0 2px 2px rgba(240,165,0,.5)); }
+.favStar:active{ transform:scale(.8); }
+
+/* ---------- Rarity ---------- */
+.rarityTag{ font-size:9px; font-weight:900; padding:2px 7px; border-radius:8px; letter-spacing:.4px; text-transform:uppercase; }
+.rarityTag.common{ background:#E4E4E4; color:#666; }
+.rarityTag.rare{ background:#D6E9FF; color:#1D5FA8; }
+.rarityTag.epic{ background:#EDE0FF; color:#6B3FBF; }
+.rarityTag.legendary{ background:linear-gradient(90deg,#FFD86B,#FF9F4A); color:#5C3400; }
+.rarityTag.secret{ background:linear-gradient(90deg,#3A2E5C,#7A4FB0); color:#F1E0FF; }
+.badge .rarityTag{ margin-top:2px; }
+
+/* ---------- Event banner ---------- */
+.eventBanner{ position:relative; overflow:hidden; border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow-sm); background:linear-gradient(135deg, var(--grape), var(--coral)); color:#fff; }
+.eventBanner .tag{ font-size:10px; font-weight:900; text-transform:uppercase; opacity:.85; letter-spacing:.5px; }
+.eventBanner h3{ font-size:17px; margin:3px 0 2px; }
+.eventBanner p{ font-size:12px; opacity:.9; font-weight:600; }
+.eventBanner .bigEmoji{ position:absolute; right:8px; top:8px; font-size:44px; opacity:.5; transform:rotate(-8deg); }
+
+/* ---------- Mystery Chests ---------- */
+.chestRow{ display:flex; gap:10px; }
+.chestBox{ flex:1; background:var(--card); border-radius:var(--radius-sm); box-shadow:var(--shadow-sm); padding:14px 10px; text-align:center; }
+.chestBox .icon{ font-size:38px; display:block; margin-bottom:4px; }
+.chestBox .cost{ font-size:12px; color:var(--ink-soft); font-weight:800; margin:2px 0 8px; }
+.unopenedRow{ display:flex; gap:10px; align-items:center; background:linear-gradient(135deg,#FFF1C2,#FFE0B0); border-radius:var(--radius-sm); box-shadow:var(--shadow-sm); padding:12px; margin-bottom:10px; }
+.unopenedRow .icon{ font-size:34px; animation:chestWiggle 1.4s ease-in-out infinite; }
+@keyframes chestWiggle{ 0%,100%{transform:rotate(-6deg);} 50%{transform:rotate(6deg);} }
+.chestRevealPopup{ position:fixed; inset:0; z-index:998; display:flex; align-items:center; justify-content:center; background:rgba(30,20,10,.55); animation:fadeUp .3s; padding:20px; }
+.chestRevealPopup .box{ background:var(--card); border-radius:26px; padding:32px 24px; text-align:center; box-shadow:var(--shadow); max-width:300px; }
+.chestRevealPopup .big{ font-size:60px; }
+.chestRevealPopup h2{ font-size:20px; margin:10px 0 4px; }
+.chestRevealPopup p{ color:var(--ink-soft); font-weight:700; font-size:14px; }
+
+/* ---------- Lucky Wheel ---------- */
+.wheelWrap{ text-align:center; }
+.wheelEmoji{ font-size:64px; display:inline-block; transition:transform 2.2s cubic-bezier(.15,.9,.1,1); }
+.wheelEmoji.spinning{ transform:rotate(1800deg); }
+.wheelResult{ margin-top:10px; font-weight:800; font-size:15px; min-height:20px; }
+
+/* ---------- Full screen celebration ---------- */
+.megaCelebration{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 30%, rgba(255,201,60,.95), rgba(232,90,79,.95)); animation:fadeUp .3s; }
+.megaCelebration .msg{ text-align:center; color:#fff; }
+.megaCelebration .msg .huge{ font-size:70px; }
+.megaCelebration .msg h1{ font-size:32px; margin:10px 0 6px; text-shadow:0 3px 0 rgba(0,0,0,.15); }
+.megaCelebration .msg p{ font-size:15px; font-weight:700; opacity:.95; }
+.fireworkDot{ position:fixed; z-index:999; pointer-events:none; border-radius:50%; }
+
+/* ---------- Combo toast banner ---------- */
+.comboBanner{ background:linear-gradient(90deg,var(--sun),var(--coral)); color:#472B12; border-radius:14px; padding:8px 12px; font-size:12px; font-weight:800; text-align:center; margin-bottom:10px; }
+
+/* ============================================================
+   TABLET / IPAD LAYOUT
+   ============================================================ */
+@media (min-width:700px){
+  :root{ --content-w:760px; }
+  main{ padding-top:18px; }
+  .bankCoins{ font-size:52px; }
+  .chestIcon{ font-size:66px; }
+  .section-title{ font-size:16px; margin-top:26px; }
+
+  /* two-up lists so cards don't stretch edge-to-edge and feel cramped */
+  #questListWrap{ display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  #questListWrap .questCard{ margin-bottom:0; }
+  #shopListWrap{ display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  #shopListWrap .rewardCard{ margin-bottom:0; }
+  .badgeGrid{ grid-template-columns:repeat(6,1fr); gap:10px; }
+
+  /* modal becomes a centered dialog instead of a bottom sheet */
+  .overlay{ align-items:center; padding:24px; }
+  .sheet{ max-width:480px; border-radius:26px; max-height:80dvh; transform:translateY(14px) scale(.97); }
+  .overlay.open .sheet{ transform:translateY(0) scale(1); }
+
+  .tabbtn{ font-size:11px; padding:8px 2px; }
+  .tabbtn .ic{ font-size:24px; }
+}
+
+@media (min-width:1024px){
+  :root{ --content-w:920px; }
+  main{ padding-top:22px; }
+  .grid3{ gap:14px; }
+  #questListWrap{ grid-template-columns:1fr 1fr 1fr; }
+  #shopListWrap{ grid-template-columns:1fr 1fr 1fr; }
+  .badgeGrid{ grid-template-columns:repeat(8,1fr); }
+  .card{ padding:20px; }
+  .bankWrap{ padding:28px 24px 22px; }
+}
+
+/* Respect reduced motion preference for accessibility */
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001s !important; transition-duration:0.001s !important; scroll-behavior:auto !important; }
+}
+</style>
+</head>
+<body data-theme="sunny" data-anim="on">
+<div id="app">
+
+  <div class="seasonDeco" id="seasonDeco"></div>
+
+  <!-- ============ HEADER ============ -->
+  <div class="topbar" id="topbar">
+    <div class="brand"><span class="chest" id="brandChest">🧰</span><span id="brandTitle">Quest Coins</span></div>
+    <button class="pinDoor" id="doorBtn" title="grown-ups">🔑</button>
+  </div>
+
+  <main id="main">
+    <!-- ================= KID: HOME ================= -->
+    <section class="view" id="view-home">
+      <div class="bankWrap">
+        <div class="bankTop">
+          <div>
+            <div class="bankLabel">Quest Coins</div>
+            <div class="bankCoins" id="coinCurrent">0</div>
+          </div>
+          <div class="chestIcon" id="chestIcon">💰</div>
+        </div>
+        <div class="bankStats">
+          <div class="bankStat"><b id="coinLifetime">0</b><span>Lifetime</span></div>
+          <div class="bankStat"><b id="coinSpent">0</b><span>Spent</span></div>
+          <div class="bankStat"><b id="coinSaved">0</b><span>Saved</span></div>
+        </div>
+      </div>
+
+      <div class="section-title">🧑‍🚀 Your Hero</div>
+      <div class="card">
+        <div class="profileRow">
+          <div class="avatarCircle" id="avatarBig">🦊</div>
+          <div class="profileInfo">
+            <div class="profileName" id="pName">Adventurer</div>
+            <div class="profileTitle" id="pTitle">Tiny Helper</div>
+            <div class="xpBarWrap">
+              <div class="xpTrack"><div class="xpFill" id="xpFill" style="width:0%"></div></div>
+              <div class="xpText" id="xpText">0 / 50 XP</div>
+            </div>
+          </div>
+          <div class="levelBadge" id="lvlBadge">Lv 1</div>
+        </div>
+      </div>
+
+      <div id="eventBannerWrap"></div>
+
+      <div class="section-title">🌅 Daily Mission</div>
+      <div class="missionCard" id="dailyMissionCard"></div>
+
+      <div class="section-title">🏆 Weekly Challenge</div>
+      <div class="missionCard" id="weeklyCard" style="background:linear-gradient(135deg,var(--leaf),var(--sky));"></div>
+    </section>
+
+    <!-- ================= KID: QUESTS ================= -->
+    <section class="view" id="view-quests">
+      <div class="section-title">📜 Today's Quests</div>
+      <div id="questListWrap"></div>
+    </section>
+
+    <!-- ================= KID: SHOP ================= -->
+    <section class="view" id="view-shop">
+      <div id="unopenedChestsWrap"></div>
+      <div class="section-title">🏪 Reward Shop</div>
+      <div id="shopListWrap"></div>
+    </section>
+
+    <!-- ================= KID: ME ================= -->
+    <section class="view" id="view-me">
+      <div class="section-title">🎒 Achievement Cabinet</div>
+      <div class="card"><div class="badgeGrid" id="achGrid"></div></div>
+
+      <div class="section-title">✨ Sticker Collection</div>
+      <div class="card"><div class="badgeGrid" id="stickerGrid"></div></div>
+
+      <div class="section-title">🔥 Streak</div>
+      <div class="card" style="text-align:center;">
+        <div style="font-size:38px;" id="streakFlame">🔥</div>
+        <div style="font-weight:900;font-size:22px;" id="streakNum">0 Days</div>
+        <div style="color:var(--ink-soft);font-weight:700;font-size:12px;" id="streakBest">Best: 0 days</div>
+      </div>
+
+      <div class="section-title">🎡 Lucky Wheel</div>
+      <div class="card wheelWrap" id="wheelCard"></div>
+    </section>
+
+    <!-- ================= PARENT MODE ================= -->
+    <section class="view" id="view-parent">
+      <div class="section-title">🛡️ Grown-Up Zone</div>
+      <div class="parentNav" id="parentNav"></div>
+      <div id="parentContent"></div>
+    </section>
+  </main>
+
+  <!-- ============ KID TAB BAR ============ -->
+  <nav class="tabbar" id="kidTabbar">
+    <div class="tabbarInner" id="tabbarInner">
+      <div class="tabIndicator" id="tabIndicator"></div>
+      <button class="tabbtn" data-view="home"><span class="ic">🏠</span>Home</button>
+      <button class="tabbtn" data-view="quests"><span class="ic">📜</span>Quests</button>
+      <button class="tabbtn" data-view="shop"><span class="ic">🏪</span>Shop</button>
+      <button class="tabbtn" data-view="me"><span class="ic">🎒</span>Me</button>
+    </div>
+  </nav>
+
+  <!-- generic modal sheet -->
+  <div class="overlay" id="overlay">
+    <div class="sheet" id="sheet">
+      <button class="closeX" id="sheetClose">✕</button>
+      <div class="sheetHandle"></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ============================================================
+   STATE / STORAGE
+   ============================================================ */
+const STORE_KEY='questCoinsDB_v1';
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const nowStr=()=>new Date().toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+
+function defaultQuests(){
+  return [
+    {id:uid(),emoji:'📚',title:'Read 20 Minutes',desc:'Curl up with a good book',category:'Learning',difficulty:'easy',coins:5,xp:5,color:'sky',schedule:'daily',maxPerDay:1,maxTotal:null,active:true},
+    {id:uid(),emoji:'🧹',title:'Clean Your Room',desc:'Tidy up toys and clothes',category:'Chores',difficulty:'medium',coins:10,xp:10,color:'leaf',schedule:'daily',maxPerDay:1,maxTotal:null,active:true},
+    {id:uid(),emoji:'🐶',title:'Feed the Pet',desc:'Fill the food and water bowls',category:'Chores',difficulty:'easy',coins:5,xp:5,color:'coral',schedule:'daily',maxPerDay:1,maxTotal:null,active:true},
+    {id:uid(),emoji:'🍽️',title:'Help Cook Dinner',desc:'Lend a hand in the kitchen',category:'Family',difficulty:'medium',coins:10,xp:10,color:'sun',schedule:'daily',maxPerDay:1,maxTotal:null,active:true},
+    {id:uid(),emoji:'🏃',title:'Play Outside',desc:'30 minutes of outdoor fun',category:'Health',difficulty:'easy',coins:5,xp:5,color:'grape',schedule:'daily',maxPerDay:1,maxTotal:null,active:true},
+    {id:uid(),emoji:'🦷',title:'Brush Teeth',desc:'Morning and night!',category:'Health',difficulty:'easy',coins:5,xp:5,color:'sky',schedule:'daily',maxPerDay:2,maxTotal:null,active:true},
+    {id:uid(),emoji:'🧺',title:'Put Away Laundry',desc:'Fold and put clothes away',category:'Chores',difficulty:'medium',coins:10,xp:10,color:'leaf',schedule:'weekly',maxPerDay:1,maxTotal:1,active:true},
+    {id:uid(),emoji:'💌',title:'Kind Note for Family',desc:'Write or draw something kind',category:'Kindness',difficulty:'easy',coins:8,xp:8,color:'coral',schedule:'weekly',maxPerDay:1,maxTotal:1,active:true},
+    {id:uid(),emoji:'🏋️',title:'Big Room Reset',desc:'Deep clean the whole room',category:'Chores',difficulty:'hard',coins:20,xp:20,color:'grape',schedule:'weekends',maxPerDay:1,maxTotal:null,active:true},
+  ];
+}
+function defaultRewards(){
+  return [
+    {id:uid(),emoji:'📱',name:'30 Min Tablet Time',desc:'Extra screen time',cost:20,category:'Screen Time',stock:null,visible:true},
+    {id:uid(),emoji:'🍦',name:'Ice Cream Treat',desc:'A scoop of your favorite',cost:15,category:'Treats',stock:null,visible:true},
+    {id:uid(),emoji:'🌙',name:'Stay Up 15 Min Later',desc:'A little extra bedtime',cost:15,category:'Privileges',stock:null,visible:true},
+    {id:uid(),emoji:'🎬',name:'Movie Night Pick',desc:'You choose the movie',cost:25,category:'Family',stock:null,visible:true},
+    {id:uid(),emoji:'🍝',name:'Pick Dinner',desc:'You choose what we eat',cost:20,category:'Family',stock:null,visible:true},
+    {id:uid(),emoji:'🧸',name:'Small Toy',desc:'A little surprise toy',cost:50,category:'Toys',stock:5,visible:true},
+    {id:uid(),emoji:'🌳',name:'Trip to the Park',desc:'A fun outing together',cost:30,category:'Outings',stock:null,visible:true},
+    {id:uid(),emoji:'🍬',name:'Candy',desc:'A sweet little treat',cost:10,category:'Treats',stock:null,visible:true},
+    {id:uid(),emoji:'📖',name:'Extra Bedtime Story',desc:'One more story tonight',cost:10,category:'Privileges',stock:null,visible:true},
+    {id:uid(),emoji:'🎁',name:'Small Mystery Chest',desc:'A random iPad-only surprise!',cost:50,category:'Mystery',stock:null,visible:true,mystery:true,tier:'small'},
+    {id:uid(),emoji:'🏆',name:'Golden Mystery Chest',desc:'A bigger random surprise!',cost:300,category:'Mystery',stock:null,visible:true,mystery:true,tier:'golden'},
+  ];
+}
+const ACH_DEFS=[
+ {id:'first_quest',emoji:'🌟',name:'First Quest',tier:'beginner',check:s=>s.questsApproved>=1},
+ {id:'coins_100',emoji:'💰',name:'100 Coins Earned',tier:'beginner',check:s=>s.lifetime>=100},
+ {id:'coins_500',emoji:'💎',name:'500 Coins Earned',tier:'intermediate',check:s=>s.lifetime>=500},
+ {id:'coins_1000',emoji:'👑',name:'1000 Coins Earned',tier:'advanced',check:s=>s.lifetime>=1000},
+ {id:'streak_3',emoji:'🔥',name:'3-Day Streak',tier:'beginner',check:s=>s.longestStreak>=3},
+ {id:'streak_7',emoji:'🔥',name:'7-Day Streak',tier:'intermediate',check:s=>s.longestStreak>=7},
+ {id:'streak_14',emoji:'🔥',name:'14-Day Streak',tier:'intermediate',check:s=>s.longestStreak>=14},
+ {id:'streak_30',emoji:'🌋',name:'30-Day Streak',tier:'advanced',check:s=>s.longestStreak>=30},
+ {id:'streak_100',emoji:'🏔️',name:'100-Day Streak',tier:'hidden',check:s=>s.longestStreak>=100},
+ {id:'bookworm',emoji:'📚',name:'Bookworm',tier:'beginner',check:s=>s.catCounts['Learning']>=5},
+ {id:'kindness_hero',emoji:'💖',name:'Kindness Hero',tier:'intermediate',check:s=>s.catCounts['Kindness']>=5},
+ {id:'cleaning_champ',emoji:'🧹',name:'Cleaning Champion',tier:'intermediate',check:s=>s.catCounts['Chores']>=10},
+ {id:'explorer',emoji:'🧭',name:'Explorer',tier:'beginner',check:s=>s.catCounts['Health']>=5},
+ {id:'master_helper',emoji:'🏅',name:'Master Helper',tier:'advanced',check:s=>s.questsApproved>=50},
+ {id:'quest_10',emoji:'📜',name:'10 Quests Done',tier:'beginner',check:s=>s.questsApproved>=10},
+ {id:'quest_25',emoji:'📃',name:'25 Quests Done',tier:'intermediate',check:s=>s.questsApproved>=25},
+ {id:'quest_100',emoji:'🗒️',name:'100 Quests Done',tier:'advanced',check:s=>s.questsApproved>=100},
+ {id:'level_5',emoji:'⭐',name:'Reached Level 5',tier:'beginner',check:s=>s.level>=5},
+ {id:'level_10',emoji:'🌠',name:'Reached Level 10',tier:'intermediate',check:s=>s.level>=10},
+ {id:'level_20',emoji:'☄️',name:'Reached Level 20',tier:'advanced',check:s=>s.level>=20},
+ {id:'first_reward',emoji:'🎁',name:'First Reward Claimed',tier:'beginner',check:s=>s.rewardsRedeemed>=1},
+ {id:'reward_10',emoji:'🛍️',name:'10 Rewards Claimed',tier:'intermediate',check:s=>s.rewardsRedeemed>=10},
+ {id:'big_spender',emoji:'💸',name:'Spent 200 Coins',tier:'intermediate',check:s=>s.spent>=200},
+ {id:'saver',emoji:'🏦',name:'Saved 100 Coins at Once',tier:'intermediate',check:s=>s.maxBalance>=100},
+ {id:'super_saver',emoji:'🏛️',name:'Saved 300 Coins at Once',tier:'advanced',check:s=>s.maxBalance>=300},
+ {id:'weekend_warrior',emoji:'🌈',name:'Weekend Warrior',tier:'intermediate',check:s=>s.weekendQuests>=5},
+ {id:'daily_mission_5',emoji:'☀️',name:'5 Daily Missions',tier:'beginner',check:s=>s.dailyMissionsDone>=5},
+ {id:'daily_mission_20',emoji:'🌞',name:'20 Daily Missions',tier:'intermediate',check:s=>s.dailyMissionsDone>=20},
+ {id:'weekly_champ',emoji:'🏆',name:'5 Weekly Challenges',tier:'intermediate',check:s=>s.weeklyDone>=5},
+ {id:'family_helper',emoji:'👨‍👩‍👧',name:'Family Team Player',tier:'beginner',check:s=>s.catCounts['Family']>=5},
+ {id:'early_bird',emoji:'🐦',name:'Early Bird',tier:'hidden',check:s=>s.earlyApprovals>=5},
+ {id:'perfect_week',emoji:'🌟',name:'Perfect Week',tier:'hidden',check:s=>s.perfectWeeks>=1},
+ {id:'quester_supreme',emoji:'🦄',name:'Quester Supreme',tier:'hidden',check:s=>s.questsApproved>=200},
+ {id:'coin_collector',emoji:'🪙',name:'Coin Collector Title',tier:'beginner',check:s=>s.level>=3},
+ {id:'treasure_hunter',emoji:'🗺️',name:'Treasure Hunter Title',tier:'intermediate',check:s=>s.level>=6},
+ {id:'hero_title',emoji:'🦸',name:'Hero Title',tier:'advanced',check:s=>s.level>=9},
+ {id:'legend_title',emoji:'🐉',name:'Legend Title',tier:'hidden',check:s=>s.level>=12},
+ {id:'variety',emoji:'🎨',name:'Tried Every Category',tier:'intermediate',check:s=>Object.keys(s.catCounts).length>=5},
+ {id:'comeback',emoji:'🔁',name:'Comeback Kid',tier:'hidden',check:s=>s.comeback},
+ {id:'first_100_xp',emoji:'✨',name:'100 XP Earned',tier:'beginner',check:s=>s.totalXp>=100},
+ {id:'xp_master',emoji:'💫',name:'500 XP Earned',tier:'advanced',check:s=>s.totalXp>=500},
+];
+const STICKERS=['🐉','🚀','🐼','🦄','🤖','🗝️','🏰','🦕','🌈','🛸','🦋','🐬','🌵','🍄','⚓'];
+const TITLES=[
+ {min:1,title:'Tiny Helper'},{min:3,title:'Explorer'},{min:5,title:'Adventure Scout'},
+ {min:7,title:'Coin Collector'},{min:9,title:'Treasure Hunter'},{min:12,title:'Hero'},
+ {min:15,title:'Master Helper'},{min:20,title:'Legend'}
+];
+const COLORS=['sun','coral','leaf','sky','grape'];
+const DAILY_POOL=['Read 20 minutes 📚','Play outside 🏃','Clean your room 🧹','Help cook dinner 🍽️','Feed the pet 🐶','Give someone a compliment 💬','Drink extra water 💧','Draw a picture 🎨'];
+const WEEKLY_POOL=[
+ {goal:'Complete 10 quests',type:'quests',target:10,reward:30,xp:20},
+ {goal:'Earn 100 coins',type:'coins',target:100,reward:20,xp:20},
+ {goal:'Finish 5 Learning quests',type:'category',cat:'Learning',target:5,reward:25,xp:20},
+ {goal:'Complete chores 5 days',type:'category',cat:'Chores',target:5,reward:25,xp:20},
+];
+
+/* ---------- Rarity mapping (tier -> display rarity) ---------- */
+const RARITY_MAP={beginner:'common',intermediate:'rare',advanced:'epic',hidden:'secret'};
+function rarityLabel(r){ return {common:'Common',rare:'Rare',epic:'Epic',legendary:'Legendary',secret:'Secret'}[r]||'Common'; }
+
+/* ---------- Mystery Treasure Chests (iPad-only prizes, no food/money) ---------- */
+const MYSTERY_SMALL=[
+ {text:'15 min extra iPad time',rarity:'common'},
+ {text:'Pick tomorrow\'s first show',rarity:'common'},
+ {text:'New home screen wallpaper pick',rarity:'common'},
+ {text:'Play a new free app of your choice',rarity:'rare'},
+ {text:'One extra save slot / character slot in your game',rarity:'rare'},
+ {text:'20 min bonus iPad on a school night',rarity:'epic'},
+ {text:'Surprise Sticker! ✨',rarity:'epic',sticker:true},
+];
+const MYSTERY_GOLDEN=[
+ {text:'1 hour extra iPad time',rarity:'rare'},
+ {text:'Pick the family movie on iPad night',rarity:'rare'},
+ {text:'Custom app icon theme day',rarity:'rare'},
+ {text:'New free game/app download',rarity:'epic'},
+ {text:'30 min bonus iPad after bedtime (weekend)',rarity:'epic'},
+ {text:'Surprise Sticker + 25 bonus coins ✨',rarity:'legendary',sticker:true,coins:25},
+ {text:'JACKPOT: 75 bonus coins!',rarity:'secret',coins:75},
+];
+function weightedPick(pool){
+  const weight={common:5,rare:4,epic:2,legendary:1,secret:1};
+  const bag=[]; pool.forEach(p=>{ for(let i=0;i<(weight[p.rarity]||3);i++) bag.push(p); });
+  return bag[Math.floor(Math.random()*bag.length)];
+}
+
+/* ---------- Limited-Time Weekly Events (data-driven, no code changes needed) ---------- */
+const EVENTS_POOL=[
+ {name:'Pirate Week',emoji:'🏴‍☠️',tagline:'Complete quests to earn Treasure & Pirate badges!'},
+ {name:'Space Week',emoji:'🚀',tagline:'Blast off with rocket stickers & space challenges!'},
+ {name:'Superhero Week',emoji:'🦸',tagline:'Kindness missions earn you a Hero badge!'},
+ {name:'Jungle Week',emoji:'🌴',tagline:'Explore the jungle with wild quest bonuses!'},
+ {name:'Under the Sea Week',emoji:'🐠',tagline:'Dive in and collect ocean treasures!'},
+ {name:'Dragon Week',emoji:'🐉',tagline:'Slay your to-do list, earn dragon scales!'},
+ {name:'Candy Kingdom Week',emoji:'🍭',tagline:'Sweet rewards for every quest completed!'},
+];
+function isoWeekNumber(d){
+  const date=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  date.setUTCDate(date.getUTCDate()+4-(date.getUTCDay()||7));
+  const yearStart=new Date(Date.UTC(date.getUTCFullYear(),0,1));
+  return Math.ceil((((date-yearStart)/86400000)+1)/7);
+}
+function currentEvent(){
+  const wk=isoWeekNumber(new Date());
+  return EVENTS_POOL[wk % EVENTS_POOL.length];
+}
+
+/* ---------- Lucky Wheel ---------- */
+const WHEEL_PRIZES=[
+ {label:'20 Coins',emoji:'🪙',type:'coins',amt:20},
+ {label:'50 Coins',emoji:'💰',type:'coins',amt:50},
+ {label:'Sticker!',emoji:'✨',type:'sticker'},
+ {label:'15 XP',emoji:'⭐',type:'xp',amt:15},
+ {label:'Treasure Chest',emoji:'🎁',type:'chest'},
+ {label:'10 Coins',emoji:'🪙',type:'coins',amt:10},
+];
+
+/* ---------- Daily Login Gift cycle (7-day repeating) ---------- */
+const LOGIN_GIFTS=[
+ {day:1,type:'coins',amt:5,label:'5 Coins'},
+ {day:2,type:'coins',amt:10,label:'10 Coins'},
+ {day:3,type:'sticker',label:'Surprise Sticker'},
+ {day:4,type:'coins',amt:12,label:'12 Coins'},
+ {day:5,type:'coins',amt:15,label:'15 Coins'},
+ {day:6,type:'xp',amt:15,label:'15 XP'},
+ {day:7,type:'chest',tier:'small',label:'Treasure Chest'},
+];
+
+function seedDB(){
+  return {
+    child:{name:'Adventurer', avatar:'🦊', level:1, xp:0, title:'Tiny Helper'},
+    coins:{current:0, lifetime:0, spent:0},
+    maxBalance:0,
+    quests:defaultQuests(),
+    rewards:defaultRewards(),
+    questLog:[], // {id,questId,snapshot,status:'pending/approved/denied',date,note,approvedBy}
+    rewardRequests:[], // {id,rewardId,snapshot,status,date,note,approvedBy}
+    unlockedAchievements:[],
+    unlockedStickers:[],
+    streak:{current:0,longest:0,lastDate:null},
+    dailyMission:{date:null,text:null,done:false,claimed:false},
+    weekly:{weekStart:null,def:null,progress:0,done:false,claimed:false},
+    weeklyDoneCount:0,
+    dailyMissionsDone:0,
+    history:[], // {id,date,type,text,detail,adult}
+    adults:[{id:uid(),name:'Parent',avatar:'👤',permission:'Admin'}],
+    settings:{pinHash:null, theme:'sunny', animations:true, seasonal:true},
+    stats:{catCounts:{}, weekendQuests:0, earlyApprovals:0, perfectWeeks:0, comeback:false, totalXp:0, milestones:[]},
+    unopenedChests:[], // {id,tier,date}
+    comboToday:{date:null, doneToday:0, claimed:[]},
+    loginStreak:{current:0,lastDate:null,claimedToday:false},
+    luckyWheel:{weekStart:null,spun:false}
+  };
+}
+let DB = load();
+function load(){
+  try{ const raw=localStorage.getItem(STORE_KEY); if(raw) return migrate(JSON.parse(raw)); }catch(e){}
+  const fresh=seedDB(); localStorage.setItem(STORE_KEY, JSON.stringify(fresh)); return fresh;
+}
+function migrate(d){
+  const s=seedDB();
+  return Object.assign({}, s, d, {
+    coins:Object.assign({},s.coins,d.coins), child:Object.assign({},s.child,d.child),
+    settings:Object.assign({},s.settings,d.settings), stats:Object.assign({},s.stats,d.stats),
+    streak:Object.assign({},s.streak,d.streak),
+    comboToday:Object.assign({},s.comboToday,d.comboToday),
+    loginStreak:Object.assign({},s.loginStreak,d.loginStreak),
+    luckyWheel:Object.assign({},s.luckyWheel,d.luckyWheel),
+    unopenedChests:d.unopenedChests||s.unopenedChests
+  });
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+function logHistory(type,text,detail,adult){
+  DB.history.unshift({id:uid(),date:new Date().toISOString(),type,text,detail:detail||'',adult:adult||''});
+  if(DB.history.length>500) DB.history.length=500;
+}
+
+/* ============================================================
+   UTIL: toast, confetti, coin fly, sha256
+   ============================================================ */
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+async function sha256(str){
+  const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function confettiBurst(n){
+  if(!DB.settings.animations) return;
+  const colors=['#FFC93C','#FF7A6E','#4CAF7D','#5FC4E8','#A78BFA'];
+  for(let i=0;i<(n||40);i++){
+    const el=document.createElement('div'); el.className='confetti';
+    const size=6+Math.random()*6;
+    el.style.width=size+'px'; el.style.height=(size*1.4)+'px';
+    el.style.left=(Math.random()*100)+'vw';
+    el.style.background=colors[i%colors.length];
+    el.style.transform=`rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(el);
+    const dur=1400+Math.random()*1000;
+    el.animate([{transform:el.style.transform+' translateY(0)',opacity:1},{transform:`rotate(${Math.random()*720}deg) translateY(100vh)`,opacity:.2}],{duration:dur,easing:'cubic-bezier(.2,.6,.4,1)'});
+    setTimeout(()=>el.remove(),dur+50);
+  }
+}
+function flyCoins(fromEl,count){
+  if(!DB.settings.animations){ bumpChest(); return; }
+  const target=document.getElementById('chestIcon');
+  if(!target||!fromEl) { bumpChest(); return; }
+  const tr=target.getBoundingClientRect(); const fr=fromEl.getBoundingClientRect();
+  const n=Math.min(8,Math.max(3,Math.round(count/5)));
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      const c=document.createElement('div'); c.className='coinFly'; c.textContent='🪙';
+      c.style.left=(fr.left+fr.width/2)+'px'; c.style.top=(fr.top+fr.height/2)+'px';
+      document.body.appendChild(c);
+      c.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${tr.left-fr.left}px, ${tr.top-fr.top}px) scale(.4)`,opacity:.3}],{duration:650,easing:'cubic-bezier(.3,.6,.4,1)'});
+      setTimeout(()=>{c.remove(); bumpChest();},640);
+    }, i*70);
+  }
+}
+function bumpChest(){
+  const el=document.getElementById('chestIcon'); if(!el) return;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function levelUpPopup(newLevel,newTitle){
+  confettiBurst(60);
+  const p=document.createElement('div'); p.className='levelPopup';
+  p.innerHTML=`<div class="box"><div class="big">🎉</div><h2>Level ${newLevel}!</h2><p>You are now a <b>${newTitle}</b></p></div>`;
+  document.body.appendChild(p);
+  p.addEventListener('click',()=>p.remove());
+  setTimeout(()=>p.remove(),2600);
+}
+
+/* ---------- Milestone Animations ---------- */
+function goldConfettiBurst(n){
+  if(!DB.settings.animations) return;
+  const colors=['#FFD86B','#F0A500','#FFE9A8','#FFC93C'];
+  for(let i=0;i<(n||50);i++){
+    const el=document.createElement('div'); el.className='confetti';
+    const size=6+Math.random()*7;
+    el.style.width=size+'px'; el.style.height=(size*1.4)+'px';
+    el.style.left=(Math.random()*100)+'vw';
+    el.style.background=colors[i%colors.length];
+    document.body.appendChild(el);
+    const dur=1500+Math.random()*1100;
+    el.animate([{transform:`rotate(0deg) translateY(0)`,opacity:1},{transform:`rotate(${Math.random()*720}deg) translateY(100vh)`,opacity:.2}],{duration:dur,easing:'cubic-bezier(.2,.6,.4,1)'});
+    setTimeout(()=>el.remove(),dur+50);
+  }
+}
+function fireworksBurst(){
+  if(!DB.settings.animations){ toast('🎆 Level 10! You are unstoppable!'); return; }
+  const colors=['#FFC93C','#FF7A6E','#4CAF7D','#5FC4E8','#A78BFA','#FF6EC7'];
+  const bursts=6;
+  for(let b=0;b<bursts;b++){
+    setTimeout(()=>{
+      const cx=10+Math.random()*80, cy=15+Math.random()*45;
+      const n=18;
+      for(let i=0;i<n;i++){
+        const dot=document.createElement('div'); dot.className='fireworkDot';
+        const size=5+Math.random()*4;
+        dot.style.width=size+'px'; dot.style.height=size+'px';
+        dot.style.left=cx+'vw'; dot.style.top=cy+'vh';
+        dot.style.background=colors[Math.floor(Math.random()*colors.length)];
+        document.body.appendChild(dot);
+        const ang=(Math.PI*2*i)/n, dist=40+Math.random()*60;
+        dot.animate([
+          {transform:'translate(0,0) scale(1)',opacity:1},
+          {transform:`translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px) scale(.2)`,opacity:0}
+        ],{duration:900+Math.random()*300,easing:'cubic-bezier(.2,.7,.3,1)'});
+        setTimeout(()=>dot.remove(),1250);
+      }
+    }, b*260);
+  }
+  toast('🎆 LEVEL 10! Fireworks unlocked!');
+}
+function megaCelebration(title,sub){
+  confettiBurst(70); goldConfettiBurst(40);
+  const p=document.createElement('div'); p.className='megaCelebration';
+  p.innerHTML=`<div class="msg"><div class="huge">🏆✨🎉</div><h1>${title}</h1><p>${sub||''}</p></div>`;
+  document.body.appendChild(p);
+  p.addEventListener('click',()=>p.remove());
+  setTimeout(()=>p.remove(),3400);
+}
+function checkMilestones(){
+  const m=DB.stats.milestones||(DB.stats.milestones=[]);
+  if(DB.coins.lifetime>=100 && !m.includes('coins_100')){
+    m.push('coins_100'); bumpChest(); confettiBurst(50);
+    toast('💰 Milestone: 100 Lifetime Coins!');
+    logHistory('milestone','💰 Milestone: 100 Lifetime Coins!');
+  }
+  if(DB.child.level>=10 && !m.includes('level_10')){
+    m.push('level_10'); fireworksBurst();
+    logHistory('milestone','🎆 Milestone: Reached Level 10!');
+  }
+  if(DB.coins.lifetime>=1000 && !m.includes('coins_1000')){
+    m.push('coins_1000'); megaCelebration('1000 COINS!','You are a true Quest Champion!');
+    logHistory('milestone','🏆 Milestone: 1000 Lifetime Coins!');
+  }
+}
+
+/* ============================================================
+   XP / LEVEL / TITLE / STREAK
+   ============================================================ */
+function xpForLevel(){ return 50; }
+function titleForLevel(lvl){
+  let t='Tiny Helper';
+  TITLES.forEach(tt=>{ if(lvl>=tt.min) t=tt.title; });
+  return t;
+}
+function addXP(amount){
+  DB.child.xp += amount;
+  DB.stats.totalXp = (DB.stats.totalXp||0)+amount;
+  let leveled=false, newLevel=DB.child.level;
+  while(DB.child.xp >= xpForLevel()){
+    DB.child.xp -= xpForLevel();
+    DB.child.level += 1; leveled=true; newLevel=DB.child.level;
+  }
+  DB.child.title = titleForLevel(DB.child.level);
+  if(leveled) levelUpPopup(newLevel, DB.child.title);
+}
+function bumpStreakOnApproval(){
+  const t=todayStr();
+  if(DB.streak.lastDate===t) return; // already counted today
+  const y=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  if(DB.streak.lastDate===y){ DB.streak.current+=1; }
+  else if(DB.streak.lastDate===null){ DB.streak.current=1; }
+  else { if(DB.streak.current>=3) DB.stats.comeback=true; DB.streak.current=1; }
+  DB.streak.lastDate=t;
+  if(DB.streak.current>DB.streak.longest) DB.streak.longest=DB.streak.current;
+  [3,7,14,30,100].forEach(m=>{
+    if(DB.streak.current===m){
+      const bonus=m*2;
+      DB.coins.current+=bonus; DB.coins.lifetime+=bonus;
+      logHistory('streak',`🔥 ${m}-Day Streak Milestone!`,`+${bonus} coins`);
+      toast(`🔥 ${m}-day streak! +${bonus} coins`);
+      if(m>=30) goldConfettiBurst(60); else confettiBurst(50);
+    }
+  });
+}
+
+/* ============================================================
+   DAILY MISSION / WEEKLY CHALLENGE
+   ============================================================ */
+function ensureDailyMission(){
+  const t=todayStr();
+  if(DB.dailyMission.date!==t){
+    const text=DAILY_POOL[Math.floor(Math.random()*DAILY_POOL.length)];
+    DB.dailyMission={date:t,text,done:false,claimed:false};
+    save();
+  }
+}
+function weekStartStr(){
+  const d=new Date(); const day=d.getDay(); const diff=(day===0?-6:1)-day;
+  d.setDate(d.getDate()+diff); return d.toISOString().slice(0,10);
+}
+function ensureWeekly(){
+  const ws=weekStartStr();
+  if(DB.weekly.weekStart!==ws){
+    const def=WEEKLY_POOL[Math.floor(Math.random()*WEEKLY_POOL.length)];
+    DB.weekly={weekStart:ws,def,progress:0,done:false,claimed:false};
+    save();
+  }
+}
+function updateWeeklyProgress(cat){
+  const w=DB.weekly; if(!w.def||w.claimed) return;
+  if(w.def.type==='quests') w.progress+=1;
+  else if(w.def.type==='category' && cat===w.def.cat) w.progress+=1;
+  if(w.progress>=w.def.target && !w.done) w.done=true;
+}
+
+/* ============================================================
+   ACHIEVEMENT CHECKS
+   ============================================================ */
+function computeStatSnapshot(){
+  const approved=DB.questLog.filter(q=>q.status==='approved');
+  const catCounts={};
+  approved.forEach(q=>{ const c=q.snapshot.category||'Other'; catCounts[c]=(catCounts[c]||0)+1; });
+  return {
+    questsApproved:approved.length, lifetime:DB.coins.lifetime, spent:DB.coins.spent,
+    longestStreak:DB.streak.longest, level:DB.child.level, catCounts,
+    rewardsRedeemed:DB.rewardRequests.filter(r=>r.status==='approved').length,
+    maxBalance:DB.maxBalance||0, weekendQuests:DB.stats.weekendQuests||0,
+    dailyMissionsDone:DB.dailyMissionsDone||0, weeklyDone:DB.weeklyDoneCount||0,
+    earlyApprovals:DB.stats.earlyApprovals||0, perfectWeeks:DB.stats.perfectWeeks||0,
+    comeback:DB.stats.comeback||false, totalXp:DB.stats.totalXp||0
+  };
+}
+function checkAchievements(){
+  const snap=computeStatSnapshot();
+  let newly=[];
+  ACH_DEFS.forEach(a=>{
+    if(!DB.unlockedAchievements.includes(a.id) && a.check(snap)){
+      DB.unlockedAchievements.push(a.id); newly.push(a);
+    }
+  });
+  if(newly.length){
+    newly.forEach(a=>{ logHistory('achievement',`🏅 Unlocked: ${a.name}`,''); });
+    toast(`🏅 New Achievement: ${newly[0].name}${newly.length>1?` +${newly.length-1} more`:''}`);
+    confettiBurst(30);
+    if(Math.random()<0.5 && DB.unlockedStickers.length<STICKERS.length){
+      const remaining=STICKERS.filter((_,i)=>!DB.unlockedStickers.includes(i));
+      if(remaining.length){ const idx=STICKERS.indexOf(remaining[Math.floor(Math.random()*remaining.length)]); DB.unlockedStickers.push(idx); }
+    }
+  }
+}
+
+/* ============================================================
+   QUEST COMPLETION FLOW
+   ============================================================ */
+function questCompletionsToday(questId){
+  const t=todayStr();
+  return DB.questLog.filter(q=>q.questId===questId && q.date.slice(0,10)===t && q.status!=='denied').length;
+}
+function questCompletionsTotal(questId){
+  return DB.questLog.filter(q=>q.questId===questId && q.status!=='denied').length;
+}
+function isQuestAvailableToday(q){
+  const day=new Date().getDay(); // 0 sun..6 sat
+  if(q.schedule==='weekdays' && (day===0||day===6)) return false;
+  if(q.schedule==='weekends' && !(day===0||day===6)) return false;
+  return true;
+}
+function submitQuest(questId, btnEl){
+  const q=DB.quests.find(x=>x.id===questId); if(!q) return;
+  if(q.maxPerDay && questCompletionsToday(questId)>=q.maxPerDay){ toast('Already done the max for today!'); return; }
+  if(q.maxTotal && questCompletionsTotal(questId)>=q.maxTotal){ toast('This quest is all used up!'); return; }
+  DB.questLog.unshift({id:uid(), questId:q.id, snapshot:{...q}, status:'pending', date:new Date().toISOString(), note:'', approvedBy:''});
+  save();
+  toast('✅ Sent to your grown-up for approval!');
+  renderQuests();
+}
+function submitReward(rewardId){
+  const r=DB.rewards.find(x=>x.id===rewardId); if(!r) return;
+  if(DB.coins.current < r.cost){ toast('Not enough coins yet!'); return; }
+  if(r.stock!=null && r.stock<=0){ toast('This reward is out of stock!'); return; }
+  DB.rewardRequests.unshift({id:uid(), rewardId:r.id, snapshot:{...r}, status:'pending', date:new Date().toISOString(), note:'', approvedBy:''});
+  save();
+  toast('🎁 Request sent for approval!');
+  renderShop();
+}
+
+function approveQuest(logId, note, adultName){
+  const item=DB.questLog.find(x=>x.id===logId); if(!item||item.status!=='pending') return;
+  item.status='approved'; item.note=note||''; item.approvedBy=adultName||'';
+  const q=item.snapshot;
+  DB.coins.current+=q.coins; DB.coins.lifetime+=q.coins;
+  if(DB.coins.current>DB.maxBalance) DB.maxBalance=DB.coins.current;
+  addXP(q.xp);
+  bumpStreakOnApproval();
+  const day=new Date().getDay();
+  if(day===0||day===6) DB.stats.weekendQuests=(DB.stats.weekendQuests||0)+1;
+  const hr=new Date().getHours(); if(hr<9) DB.stats.earlyApprovals=(DB.stats.earlyApprovals||0)+1;
+  updateWeeklyProgress(q.category);
+  if(DB.dailyMission.date===todayStr() && !DB.dailyMission.done){
+    // small chance any quest completion also nudges daily mission narrative-only; not auto complete
+  }
+  logHistory('quest_approved',`✅ ${q.emoji} ${q.title}`,`+${q.coins} coins, +${q.xp} XP`, adultName);
+  checkAchievements();
+  applyComboBonus();
+  checkMilestones();
+  save();
+}
+/* ---------- Combo Bonuses ---------- */
+function applyComboBonus(){
+  const t=todayStr();
+  if(DB.comboToday.date!==t){ DB.comboToday={date:t, doneToday:0, claimed:[]}; }
+  DB.comboToday.doneToday += 1;
+  const n=DB.comboToday.doneToday;
+  const tiers=[[3,20,'coins'],[5,50,'coins'],[10,null,'chest']];
+  tiers.forEach(([threshold,amt,kind])=>{
+    if(n>=threshold && !DB.comboToday.claimed.includes(threshold)){
+      DB.comboToday.claimed.push(threshold);
+      if(kind==='coins'){
+        DB.coins.current+=amt; DB.coins.lifetime+=amt;
+        logHistory('combo',`🔥 Combo Bonus: ${threshold} quests today!`,`+${amt} coins`);
+        toast(`🔥 Combo x${threshold}! +${amt} bonus coins`);
+      } else {
+        DB.unopenedChests.push({id:uid(), tier:'small', date:new Date().toISOString(), source:'combo'});
+        logHistory('combo',`🔥 Combo Bonus: ${threshold} quests today!`,`Treasure Chest unlocked!`);
+        toast(`🔥 Combo x${threshold}! Treasure Chest unlocked — open it in the Shop!`);
+      }
+      confettiBurst(35);
+    }
+  });
+}
+function denyQuest(logId, note, adultName){
+  const item=DB.questLog.find(x=>x.id===logId); if(!item||item.status!=='pending') return;
+  item.status='denied'; item.note=note||''; item.approvedBy=adultName||'';
+  logHistory('quest_denied',`❌ ${item.snapshot.emoji} ${item.snapshot.title}`, note||'', adultName);
+  save();
+}
+function approveReward(reqId, adultName){
+  const item=DB.rewardRequests.find(x=>x.id===reqId); if(!item||item.status!=='pending') return;
+  const r=item.snapshot;
+  if(DB.coins.current<r.cost){ toast('Not enough coins to approve!'); return; }
+  item.status='approved'; item.approvedBy=adultName||'';
+  DB.coins.current-=r.cost; DB.coins.spent+=r.cost;
+  const real=DB.rewards.find(x=>x.id===r.id);
+  if(real && real.stock!=null) real.stock=Math.max(0,real.stock-1);
+  if(r.mystery){
+    DB.unopenedChests.push({id:uid(), tier:r.tier||'small', date:new Date().toISOString(), source:'shop'});
+    logHistory('reward_approved',`${r.emoji} ${r.name}`,`-${r.cost} coins · ready to open!`, adultName);
+    toast('🎁 Chest approved! Go open it in the Shop!');
+  } else {
+    logHistory('reward_approved',`🎁 ${r.emoji} ${r.name}`,`-${r.cost} coins`, adultName);
+  }
+  checkAchievements();
+  save();
+}
+function denyReward(reqId, note, adultName){
+  const item=DB.rewardRequests.find(x=>x.id===reqId); if(!item||item.status!=='pending') return;
+  item.status='denied'; item.note=note||''; item.approvedBy=adultName||'';
+  logHistory('reward_denied',`❌ ${item.snapshot.name}`, note||'', adultName);
+  save();
+}
+function claimDailyMission(){
+  if(DB.dailyMission.claimed||!DB.dailyMission.done) return;
+  DB.dailyMission.claimed=true;
+  const bonus=8, xp=8;
+  DB.coins.current+=bonus; DB.coins.lifetime+=bonus; addXP(xp);
+  DB.dailyMissionsDone=(DB.dailyMissionsDone||0)+1;
+  logHistory('daily_mission',`🌅 Daily Mission Complete`,`+${bonus} coins`);
+  checkAchievements(); checkMilestones(); save(); renderHome();
+  toast('🌅 Daily mission bonus claimed!'); confettiBurst(25);
+}
+function claimWeekly(){
+  const w=DB.weekly; if(!w.def||!w.done||w.claimed) return;
+  w.claimed=true;
+  DB.coins.current+=w.def.reward; DB.coins.lifetime+=w.def.reward; addXP(w.def.xp);
+  DB.weeklyDoneCount=(DB.weeklyDoneCount||0)+1;
+  logHistory('weekly_challenge',`🏆 Weekly Challenge Complete`,`+${w.def.reward} coins`);
+  checkAchievements(); checkMilestones(); save(); renderHome();
+  toast('🏆 Weekly challenge claimed!'); confettiBurst(40);
+}
+
+/* ============================================================
+   MYSTERY CHEST OPENING
+   ============================================================ */
+function openChest(chestId){
+  const idx=DB.unopenedChests.findIndex(c=>c.id===chestId); if(idx===-1) return;
+  const chest=DB.unopenedChests[idx];
+  const pool = chest.tier==='golden' ? MYSTERY_GOLDEN : MYSTERY_SMALL;
+  const prize=weightedPick(pool);
+  DB.unopenedChests.splice(idx,1);
+  let extra='';
+  if(prize.coins){ DB.coins.current+=prize.coins; DB.coins.lifetime+=prize.coins; extra+=` +${prize.coins} coins`; }
+  if(prize.sticker && DB.unlockedStickers.length<STICKERS.length){
+    const remaining=STICKERS.map((_,i)=>i).filter(i=>!DB.unlockedStickers.includes(i));
+    if(remaining.length){ const idx2=remaining[Math.floor(Math.random()*remaining.length)]; DB.unlockedStickers.push(idx2); }
+  }
+  logHistory('chest', `${chest.tier==='golden'?'🏆':'🎁'} Opened ${chest.tier==='golden'?'Golden':'Small'} Chest`, `${prize.text}${extra}`);
+  checkAchievements(); checkMilestones(); save();
+  showChestReveal(chest.tier, prize);
+  renderShop();
+}
+function showChestReveal(tier,prize){
+  confettiBurst(tier==='golden'?60:35);
+  const p=document.createElement('div'); p.className='chestRevealPopup';
+  const rarityHtml=`<span class="rarityTag ${prize.rarity}">${rarityLabel(prize.rarity)}</span>`;
+  p.innerHTML=`<div class="box"><div class="big">${tier==='golden'?'🏆':'🎁'}</div><h2>You got:</h2><p style="font-size:16px;font-weight:800;color:var(--ink);margin:6px 0;">${prize.text}</p>${rarityHtml}</div>`;
+  document.body.appendChild(p);
+  p.addEventListener('click',()=>p.remove());
+  setTimeout(()=>p.remove(),3600);
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+let currentView=null;
+const VIEW_ORDER=['home','quests','shop','me','parent'];
+function updateTabIndicator(name){
+  const tabs=Array.from(document.querySelectorAll('.tabbtn'));
+  const idx=tabs.findIndex(b=>b.dataset.view===name);
+  const ind=document.getElementById('tabIndicator');
+  if(idx<0){ return; }
+  ind.style.transform=`translateX(${idx*100}%)`;
+}
+function showView(name){
+  if(name===currentView){ return; }
+  const prevName=currentView;
+  const prevIdx=VIEW_ORDER.indexOf(prevName), nextIdx=VIEW_ORDER.indexOf(name);
+  const goingBack = nextIdx < prevIdx;
+  currentView=name;
+  const prevEl=document.getElementById('view-'+prevName);
+  const nextEl=document.getElementById('view-'+name);
+
+  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  if(name!=='parent') updateTabIndicator(name);
+  document.getElementById('kidTabbar').style.display = (name==='parent')? 'none':'flex';
+  document.getElementById('brandTitle').textContent = name==='parent' ? 'Grown-Up Zone' : 'Quest Coins';
+  document.getElementById('brandChest').textContent = name==='parent' ? '🛡️' : '🧰';
+
+  if(name==='home') renderHome();
+  if(name==='quests') renderQuests();
+  if(name==='shop') renderShop();
+  if(name==='me') renderMe();
+  if(name==='parent') renderParent();
+
+  const animOff = document.body.getAttribute('data-anim')==='off';
+  if(animOff || !prevEl){
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active','leaving','dirL'));
+    nextEl.classList.add('active');
+    window.scrollTo(0,0);
+    return;
+  }
+
+  prevEl.classList.remove('active');
+  prevEl.classList.add('leaving');
+  prevEl.classList.toggle('dirL', !goingBack);
+  const cleanupPrev=()=>{ prevEl.classList.remove('leaving','dirL'); prevEl.removeEventListener('animationend',cleanupPrev); };
+  prevEl.addEventListener('animationend', cleanupPrev);
+
+  nextEl.classList.toggle('dirL', goingBack);
+  nextEl.classList.add('active');
+  window.scrollTo(0,0);
+  nextEl.addEventListener('animationend', function onIn(){ nextEl.classList.remove('dirL'); nextEl.removeEventListener('animationend',onIn); });
+}
+document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+window.addEventListener('resize', ()=>{ if(currentView!=='parent') updateTabIndicator(currentView); });
+
+/* ============================================================
+   RENDER: HOME
+   ============================================================ */
+function renderHome(){
+  ensureDailyMission(); ensureWeekly();
+  document.getElementById('coinCurrent').textContent=DB.coins.current;
+  document.getElementById('coinLifetime').textContent=DB.coins.lifetime;
+  document.getElementById('coinSpent').textContent=DB.coins.spent;
+  document.getElementById('coinSaved').textContent=DB.coins.current;
+  document.getElementById('avatarBig').textContent=DB.child.avatar;
+  document.getElementById('pName').textContent=DB.child.name;
+  document.getElementById('pTitle').textContent=DB.child.title;
+  document.getElementById('lvlBadge').textContent='Lv '+DB.child.level;
+  const pct=Math.min(100, Math.round((DB.child.xp/xpForLevel())*100));
+  document.getElementById('xpFill').style.width=pct+'%';
+  document.getElementById('xpText').textContent=`${DB.child.xp} / ${xpForLevel()} XP`;
+
+  const ev=currentEvent();
+  document.getElementById('eventBannerWrap').innerHTML = `
+    <div class="eventBanner">
+      <span class="bigEmoji">${ev.emoji}</span>
+      <div class="tag">Limited-Time Event</div>
+      <h3>${ev.emoji} ${ev.name}</h3>
+      <p>${ev.tagline}</p>
+    </div>
+    <div style="height:14px;"></div>`;
+
+  const dm=DB.dailyMission;
+  document.getElementById('dailyMissionCard').innerHTML = `
+    <div class="tag">Today's Mission</div>
+    <h3>${dm.text||'—'}</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:12px;font-weight:700;opacity:.9;">+8 coins · +8 XP</span>
+      ${dm.claimed?'<span class="pill" style="background:rgba(255,255,255,.3);color:#fff;">✅ Claimed</span>'
+        : dm.done? `<button class="btn warm small" onclick="QC.claimDaily()">Claim</button>`
+        : `<button class="btn ghost small" style="background:rgba(255,255,255,.3);color:#fff;" onclick="QC.markMissionDone()">Mark Done</button>`}
+    </div>`;
+
+  const w=DB.weekly;
+  document.getElementById('weeklyCard').innerHTML = w.def ? `
+    <div class="tag">This Week</div>
+    <h3>${w.def.goal}</h3>
+    <div class="missionProg"><i style="width:${Math.min(100,Math.round(w.progress/w.def.target*100))}%"></i></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+      <span style="font-size:12px;font-weight:700;">${Math.min(w.progress,w.def.target)}/${w.def.target} · +${w.def.reward} coins</span>
+      ${w.claimed?'<span class="pill" style="background:rgba(255,255,255,.3);color:#fff;">✅ Claimed</span>'
+        : w.done? `<button class="btn warm small" onclick="QC.claimWeekly()">Claim</button>` : ''}
+    </div>` : '<p>Loading...</p>';
+}
+function markMissionDone(){
+  DB.dailyMission.done=true; save(); renderHome();
+  toast('Nice! Ask a grown-up to claim your bonus.');
+}
+
+/* ============================================================
+   RENDER: QUESTS
+   ============================================================ */
+function renderQuests(){
+  const wrap=document.getElementById('questListWrap');
+  const active=DB.quests.filter(q=>q.active && isQuestAvailableToday(q))
+    .sort((a,b)=> (b.fav?1:0)-(a.fav?1:0));
+  if(!active.length){ wrap.innerHTML='<div class="empty">No quests yet. Ask a grown-up to add some! 🌱</div>'; return; }
+  wrap.innerHTML = active.map(q=>{
+    const doneToday=q.maxPerDay ? questCompletionsToday(q.id)>=q.maxPerDay : false;
+    const doneTotal=q.maxTotal ? questCompletionsTotal(q.id)>=q.maxTotal : false;
+    const pendingHere=DB.questLog.some(l=>l.questId===q.id && l.status==='pending');
+    const disabled=doneToday||doneTotal;
+    return `<div class="questCard" style="border-color:var(--${q.color||'leaf'})">
+      <div class="questEmoji">${q.emoji}</div>
+      <div class="questBody">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
+          <div class="questTitle">${q.title}</div>
+          <span class="favStar ${q.fav?'on':''}" onclick="QC.toggleQuestFav('${q.id}')">⭐</span>
+        </div>
+        <div class="questDesc">${q.desc||''}</div>
+        <div class="questMeta">
+          <span class="pill coin">🪙 ${q.coins}</span>
+          <span class="pill xp">⭐ ${q.xp} XP</span>
+          <span class="pill">${q.category}</span>
+          <span class="pill">${cap(q.difficulty)}</span>
+        </div>
+        <div class="questFoot">
+          <button class="btn primary small" ${disabled?'disabled':''} onclick="QC.doQuest('${q.id}', this)">
+            ${pendingHere?'⏳ Waiting...':disabled?'✅ All done':'Complete Quest'}
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleQuestFav(id){
+  const q=DB.quests.find(x=>x.id===id); if(!q) return;
+  q.fav=!q.fav; save(); renderQuests();
+}
+function cap(s){ return s? s[0].toUpperCase()+s.slice(1):''; }
+
+/* ============================================================
+   RENDER: SHOP
+   ============================================================ */
+function renderShop(){
+  const chestWrap=document.getElementById('unopenedChestsWrap');
+  if(DB.unopenedChests.length){
+    chestWrap.innerHTML = `<div class="section-title">🎁 Chests Waiting to Open!</div>` +
+      DB.unopenedChests.map(c=>`
+        <div class="unopenedRow">
+          <span class="icon">${c.tier==='golden'?'🏆':'🎁'}</span>
+          <div style="flex:1;"><div style="font-weight:800;">${c.tier==='golden'?'Golden':'Small'} Mystery Chest</div><div style="font-size:11px;color:var(--ink-soft);">Ready to open!</div></div>
+          <button class="btn warm small" onclick="QC.openChest('${c.id}')">Open</button>
+        </div>`).join('');
+  } else { chestWrap.innerHTML=''; }
+
+  const wrap=document.getElementById('shopListWrap');
+  const visible=DB.rewards.filter(r=>r.visible);
+  if(!visible.length){ wrap.innerHTML='<div class="empty">The shop is empty right now. 🏪</div>'; return; }
+  wrap.innerHTML = visible.map(r=>{
+    const afford=DB.coins.current>=r.cost;
+    const outOfStock=r.stock!=null && r.stock<=0;
+    const pending=DB.rewardRequests.some(x=>x.rewardId===r.id && x.status==='pending');
+    return `<div class="rewardCard" style="${r.mystery?'background:linear-gradient(135deg,#FFF7E9,#FFEFD6);':''}">
+      <div class="rewardEmoji">${r.emoji}</div>
+      <div class="rewardBody">
+        <div class="rewardTitle">${r.name}</div>
+        <div class="rewardDesc">${r.desc||''}</div>
+        <div class="rewardCost">🪙 ${r.cost}${r.stock!=null?` · ${r.stock} left`:''}</div>
+      </div>
+      <button class="btn pink small" ${(!afford||outOfStock)?'disabled':''} onclick="QC.doReward('${r.id}')">
+        ${pending?'⏳':outOfStock?'Sold out':'Request'}
+      </button>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   RENDER: ME (achievements/stickers/streak)
+   ============================================================ */
+function renderMe(){
+  const achGrid=document.getElementById('achGrid');
+  achGrid.innerHTML = ACH_DEFS.map(a=>{
+    const unlocked=DB.unlockedAchievements.includes(a.id);
+    const rarity=RARITY_MAP[a.tier]||'common';
+    return `<div class="badge ${unlocked?'':'locked'}">${a.emoji}<span>${unlocked?a.name:'???'}</span>${unlocked?`<span class="rarityTag ${rarity}">${rarityLabel(rarity)}</span>`:''}</div>`;
+  }).join('');
+
+  const stGrid=document.getElementById('stickerGrid');
+  stGrid.innerHTML = STICKERS.map((s,i)=>{
+    const unlocked=DB.unlockedStickers.includes(i);
+    return `<div class="badge ${unlocked?'':'locked'}">${unlocked?s:'❔'}</div>`;
+  }).join('');
+
+  document.getElementById('streakNum').textContent = DB.streak.current+' Days';
+  document.getElementById('streakBest').textContent = 'Best: '+DB.streak.longest+' days';
+
+  renderWheel();
+}
+
+/* ============================================================
+   LUCKY WHEEL
+   ============================================================ */
+function renderWheel(){
+  const wk=weekStartStr();
+  if(DB.luckyWheel.weekStart!==wk){ DB.luckyWheel={weekStart:wk, spun:false}; save(); }
+  const el=document.getElementById('wheelCard'); if(!el) return;
+  el.innerHTML = DB.luckyWheel.spun ? `
+    <span class="wheelEmoji">🎡</span>
+    <div class="wheelResult">Come back next week for another spin!</div>
+  ` : `
+    <span class="wheelEmoji" id="wheelEmojiEl">🎡</span>
+    <div class="wheelResult" id="wheelResultEl">Once per week — good luck!</div>
+    <button class="btn warm" style="margin-top:10px;" onclick="QC.spinWheel()">Spin the Wheel</button>
+  `;
+}
+function spinWheel(){
+  if(DB.luckyWheel.spun) return;
+  const emojiEl=document.getElementById('wheelEmojiEl');
+  const resultEl=document.getElementById('wheelResultEl');
+  const prize=WHEEL_PRIZES[Math.floor(Math.random()*WHEEL_PRIZES.length)];
+  if(emojiEl) emojiEl.classList.add('spinning');
+  resultEl.textContent='Spinning...';
+  setTimeout(()=>{
+    DB.luckyWheel.spun=true;
+    if(emojiEl) emojiEl.textContent=prize.emoji;
+    if(prize.type==='coins'){ DB.coins.current+=prize.amt; DB.coins.lifetime+=prize.amt; }
+    if(prize.type==='xp'){ addXP(prize.amt); }
+    if(prize.type==='sticker'){
+      const remaining=STICKERS.map((_,i)=>i).filter(i=>!DB.unlockedStickers.includes(i));
+      if(remaining.length){ const idx=remaining[Math.floor(Math.random()*remaining.length)]; DB.unlockedStickers.push(idx); }
+    }
+    if(prize.type==='chest'){ DB.unopenedChests.push({id:uid(), tier:'small', date:new Date().toISOString(), source:'wheel'}); }
+    logHistory('wheel', `🎡 Lucky Wheel: ${prize.label}`);
+    checkAchievements(); checkMilestones(); save();
+    resultEl.textContent = `You won: ${prize.label}!`;
+    confettiBurst(30);
+    renderHome(); renderShop();
+  }, 2200);
+}
+
+/* ============================================================
+   PARENT MODE — PIN GATE
+   ============================================================ */
+let pinBuffer='';
+let pinMode='verify'; // verify | setup | change
+let pinOnSuccess=null;
+function openPinPad(mode, onSuccess){
+  pinMode=mode; pinOnSuccess=onSuccess; pinBuffer='';
+  openSheet(renderPinPad());
+}
+function renderPinPad(){
+  const title = pinMode==='setup' ? (pinBuffer.length? 'Confirm your new PIN':'Create a 4-digit PIN')
+              : pinMode==='change' ? 'Enter your current PIN' : 'Enter Grown-Up PIN';
+  return `<div class="sheetTitle" style="text-align:center;">🔐 ${title}</div>
+    <div class="pinDots" id="pinDots">${[0,1,2,3].map(i=>`<i></i>`).join('')}</div>
+    <div class="pinPad">
+      ${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="pinKey" onclick="QC.pinPress('${n}')">${n}</button>`).join('')}
+      <div></div><button class="pinKey" onclick="QC.pinPress('0')">0</button><button class="pinKey" onclick="QC.pinPress('back')">⌫</button>
+    </div>`;
+}
+let pinSetupFirst=null;
+function pinPress(k){
+  if(k==='back'){ pinBuffer=pinBuffer.slice(0,-1); updatePinDots(); return; }
+  if(pinBuffer.length>=4) return;
+  pinBuffer+=k; updatePinDots();
+  if(pinBuffer.length===4){ setTimeout(handlePinComplete,180); }
+}
+function updatePinDots(){
+  document.querySelectorAll('#pinDots i').forEach((el,i)=>el.classList.toggle('filled', i<pinBuffer.length));
+}
+async function handlePinComplete(){
+  if(pinMode==='setup'){
+    if(pinSetupFirst===null){ pinSetupFirst=pinBuffer; pinBuffer=''; document.getElementById('sheetBody').innerHTML=renderPinPad(); return; }
+    if(pinBuffer!==pinSetupFirst){ toast('PINs did not match, try again'); pinSetupFirst=null; pinBuffer=''; document.getElementById('sheetBody').innerHTML=renderPinPad(); return; }
+    DB.settings.pinHash=await sha256(pinBuffer); save(); closeSheet(); toast('PIN set! 🔐');
+    pinSetupFirst=null; if(pinOnSuccess) pinOnSuccess();
+    return;
+  }
+  const h=await sha256(pinBuffer);
+  if(h===DB.settings.pinHash){ closeSheet(); if(pinOnSuccess) pinOnSuccess(); }
+  else { toast('Wrong PIN, try again'); pinBuffer=''; updatePinDots(); const el=document.getElementById('sheet'); el.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(10px)'},{transform:'translateX(0)'}],{duration:300}); }
+}
+document.getElementById('doorBtn').addEventListener('click', ()=>{
+  if(currentView==='parent'){ showView('home'); return; }
+  if(!DB.settings.pinHash){ pinSetupFirst=null; openPinPad('setup', ()=>showView('parent')); }
+  else { openPinPad('verify', ()=>showView('parent')); }
+});
+
+/* ============================================================
+   SHEET / MODAL HELPERS
+   ============================================================ */
+function openSheet(html){
+  document.getElementById('sheetBody').innerHTML=html;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeSheet(){ document.getElementById('overlay').classList.remove('open'); }
+document.getElementById('sheetClose').addEventListener('click', closeSheet);
+document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeSheet(); });
+
+/* ============================================================
+   PARENT MODE — NAV + PANELS
+   ============================================================ */
+const PARENT_TABS=[
+ {id:'dash',label:'📊 Dashboard'},{id:'approve',label:'✅ Approvals'},
+ {id:'quests',label:'📜 Quests'},{id:'rewards',label:'🏪 Rewards'},
+ {id:'coins',label:'🪙 Coins'},{id:'adults',label:'👪 Adults'},
+ {id:'analytics',label:'📈 Analytics'},{id:'history',label:'🗂️ History'},{id:'settings',label:'⚙️ Settings'}
+];
+let parentTab='dash';
+function renderParent(){
+  document.getElementById('parentNav').innerHTML = PARENT_TABS.map(t=>
+    `<button class="${parentTab===t.id?'active':''}" onclick="QC.setParentTab('${t.id}')">${t.label}</button>`).join('');
+  renderParentContent();
+}
+function setParentTab(id){ parentTab=id; renderParent(); }
+function renderParentContent(){
+  const el=document.getElementById('parentContent');
+  if(parentTab==='dash') el.innerHTML=renderDash();
+  else if(parentTab==='approve') el.innerHTML=renderApprovals();
+  else if(parentTab==='quests') el.innerHTML=renderQuestManager();
+  else if(parentTab==='rewards') el.innerHTML=renderRewardManager();
+  else if(parentTab==='coins') el.innerHTML=renderCoinManager();
+  else if(parentTab==='adults') el.innerHTML=renderAdults();
+  else if(parentTab==='analytics') el.innerHTML=renderAnalytics();
+  else if(parentTab==='history') el.innerHTML=renderHistoryPanel();
+  else if(parentTab==='settings') el.innerHTML=renderSettings();
+}
+
+function renderDash(){
+  const pendQ=DB.questLog.filter(q=>q.status==='pending').length;
+  const pendR=DB.rewardRequests.filter(r=>r.status==='pending').length;
+  const todayApproved=DB.questLog.filter(q=>q.status==='approved' && q.date.slice(0,10)===todayStr());
+  const todayCoins=todayApproved.reduce((s,q)=>s+q.snapshot.coins,0);
+  return `
+  <div class="grid2">
+    <div class="card" style="text-align:center;"><div style="font-size:26px;">⏳</div><b style="font-size:22px;">${pendQ}</b><div style="font-size:12px;color:var(--ink-soft);font-weight:700;">Quest Approvals</div></div>
+    <div class="card" style="text-align:center;"><div style="font-size:26px;">🎁</div><b style="font-size:22px;">${pendR}</b><div style="font-size:12px;color:var(--ink-soft);font-weight:700;">Reward Requests</div></div>
+    <div class="card" style="text-align:center;"><div style="font-size:26px;">🪙</div><b style="font-size:22px;">${todayCoins}</b><div style="font-size:12px;color:var(--ink-soft);font-weight:700;">Coins Today</div></div>
+    <div class="card" style="text-align:center;"><div style="font-size:26px;">💰</div><b style="font-size:22px;">${DB.coins.current}</b><div style="font-size:12px;color:var(--ink-soft);font-weight:700;">Current Balance</div></div>
+  </div>
+  <div class="section-title">🧒 Child Progress</div>
+  <div class="card profileRow">
+    <div class="avatarCircle">${DB.child.avatar}</div>
+    <div class="profileInfo">
+      <div class="profileName">${DB.child.name}</div>
+      <div class="profileTitle">${DB.child.title} · Level ${DB.child.level}</div>
+      <div class="xpBarWrap"><div class="xpTrack"><div class="xpFill" style="width:${Math.round(DB.child.xp/xpForLevel()*100)}%"></div></div></div>
+    </div>
+  </div>
+  <div class="section-title">🗂️ Recent History</div>
+  <div class="card">${DB.history.slice(0,6).map(h=>histRow(h)).join('') || '<div class="empty">No activity yet</div>'}</div>`;
+}
+
+function histRow(h){
+  return `<div class="histRow"><div><div class="histMain">${h.text}</div><div class="histSub">${new Date(h.date).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}${h.adult?' · '+h.adult:''}</div></div><span class="chip">${h.detail||''}</span></div>`;
+}
+
+function renderApprovals(){
+  const pendQ=DB.questLog.filter(q=>q.status==='pending');
+  const pendR=DB.rewardRequests.filter(r=>r.status==='pending');
+  let html = `<div class="section-title">📜 Quest Approvals</div>`;
+  if(pendQ.length>1){
+    html += `<div class="approvalBulk">
+      <button class="btn primary" onclick="QC.approveAllQuests()">✓ Approve All (${pendQ.length})</button>
+      <button class="btn ghost" onclick="QC.denyAllQuests()">✗ Deny All</button>
+    </div>`;
+  }
+  html += pendQ.length ? pendQ.map(item=>`
+    <div class="approvalCard">
+      <div class="approvalHead"><span style="font-size:28px;">${item.snapshot.emoji}</span>
+        <div><div style="font-weight:800;">${item.snapshot.title}</div><div style="font-size:12px;color:var(--ink-soft);">🪙 ${item.snapshot.coins} · ⭐ ${item.snapshot.xp} XP · ${new Date(item.date).toLocaleString([], {hour:'2-digit',minute:'2-digit'})}</div></div>
+      </div>
+      <div class="approvalActions">
+        <button class="btn primary" onclick="QC.doApproveQuest('${item.id}')">✅ Approve</button>
+        <button class="btn ghost" onclick="QC.doDenyQuest('${item.id}')">❌ Deny</button>
+      </div>
+    </div>`).join('') : '<div class="empty">All caught up! 🎉</div>';
+  html += `<div class="section-title">🎁 Reward Requests</div>`;
+  if(pendR.length>1){
+    html += `<div class="approvalBulk">
+      <button class="btn primary" onclick="QC.approveAllRewards()">✓ Approve All (${pendR.length})</button>
+      <button class="btn ghost" onclick="QC.denyAllRewards()">✗ Deny All</button>
+    </div>`;
+  }
+  html += pendR.length ? pendR.map(item=>`
+    <div class="approvalCard">
+      <div class="approvalHead"><span style="font-size:28px;">${item.snapshot.emoji}</span>
+        <div><div style="font-weight:800;">${item.snapshot.name}</div><div style="font-size:12px;color:var(--ink-soft);">🪙 ${item.snapshot.cost} · ${new Date(item.date).toLocaleString([], {hour:'2-digit',minute:'2-digit'})}</div></div>
+      </div>
+      <div class="approvalActions">
+        <button class="btn primary" onclick="QC.doApproveReward('${item.id}')">✅ Approve</button>
+        <button class="btn ghost" onclick="QC.doDenyReward('${item.id}')">❌ Deny</button>
+      </div>
+    </div>`).join('') : '<div class="empty">No reward requests</div>';
+  return html;
+}
+function approveAllQuests(){
+  const pend=DB.questLog.filter(q=>q.status==='pending');
+  if(!pend.length) return;
+  if(!confirm(`Approve all ${pend.length} pending quests?`)) return;
+  const adult=currentAdultName();
+  pend.forEach(item=>approveQuest(item.id,'',adult));
+  save(); renderParentContent(); toast(`✅ Approved ${pend.length} quests!`);
+}
+function denyAllQuests(){
+  const pend=DB.questLog.filter(q=>q.status==='pending');
+  if(!pend.length) return;
+  if(!confirm(`Deny all ${pend.length} pending quests?`)) return;
+  const adult=currentAdultName();
+  pend.forEach(item=>denyQuest(item.id,'',adult));
+  save(); renderParentContent(); toast('Denied all pending quests');
+}
+function approveAllRewards(){
+  const pend=DB.rewardRequests.filter(r=>r.status==='pending');
+  if(!pend.length) return;
+  if(!confirm(`Approve all ${pend.length} pending rewards?`)) return;
+  const adult=currentAdultName();
+  pend.forEach(item=>approveReward(item.id,adult));
+  save(); renderParentContent(); toast(`🎁 Approved ${pend.length} rewards!`);
+}
+function denyAllRewards(){
+  const pend=DB.rewardRequests.filter(r=>r.status==='pending');
+  if(!pend.length) return;
+  if(!confirm(`Deny all ${pend.length} pending rewards?`)) return;
+  const adult=currentAdultName();
+  pend.forEach(item=>denyReward(item.id,'',adult));
+  save(); renderParentContent(); toast('Denied all pending rewards');
+}
+
+/* ---------- QUEST MANAGER (full customization) ---------- */
+function renderQuestManager(){
+  return `<button class="btn primary block" onclick="QC.editQuest(null)">➕ Create New Quest</button>
+  <div style="margin-top:14px;">
+  ${DB.quests.map(q=>`
+    <div class="card" style="border-left:6px solid var(--${q.color||'leaf'});opacity:${q.active?1:.5}">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;gap:10px;align-items:center;"><span style="font-size:26px;">${q.emoji}</span>
+          <div><div style="font-weight:800;">${q.title}</div><div style="font-size:11px;color:var(--ink-soft);">${q.category} · ${cap(q.difficulty)} · ${cap(q.schedule)}</div></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn ghost small" onclick="QC.editQuest('${q.id}')">Edit</button>
+        </div>
+      </div>
+      <div class="questMeta" style="margin-top:8px;">
+        <span class="pill coin">🪙 ${q.coins}</span><span class="pill xp">⭐ ${q.xp}</span>
+        <span class="pill">Max/day: ${q.maxPerDay||'∞'}</span><span class="pill">Max total: ${q.maxTotal||'∞'}</span>
+        <span class="pill">${q.active?'Active':'Inactive'}</span>
+        ${q.fav?'<span class="pill" style="background:#FFF1C2;color:#8A6A00;">⭐ Favorite</span>':''}
+      </div>
+    </div>`).join('') || '<div class="empty">No quests yet</div>'}
+  </div>`;
+}
+function editQuest(id){
+  const q = id ? DB.quests.find(x=>x.id===id) : {id:null,emoji:'⭐',title:'',desc:'',category:'Chores',difficulty:'easy',coins:5,xp:5,color:'leaf',schedule:'daily',maxPerDay:1,maxTotal:null,active:true};
+  openSheet(`
+    <div class="sheetTitle">${id?'Edit':'New'} Quest</div>
+    <div class="rowFields">
+      <div class="field"><label>Emoji</label><input id="f_emoji" maxlength="4" value="${q.emoji}"></div>
+      <div class="field" style="flex:2"><label>Title</label><input id="f_title" value="${escAttr(q.title)}" placeholder="Feed the fish"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea id="f_desc" placeholder="What should they do?">${q.desc||''}</textarea></div>
+    <div class="rowFields">
+      <div class="field"><label>Category</label>
+        <select id="f_cat">${['Chores','Learning','Health','Kindness','Family','Other'].map(c=>`<option ${q.category===c?'selected':''}>${c}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Difficulty</label>
+        <select id="f_diff">${['easy','medium','hard'].map(d=>`<option value="${d}" ${q.difficulty===d?'selected':''}>${cap(d)}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="rowFields">
+      <div class="field"><label>Coin Reward</label><input id="f_coins" type="number" min="0" value="${q.coins}"></div>
+      <div class="field"><label>XP Reward</label><input id="f_xp" type="number" min="0" value="${q.xp}"></div>
+    </div>
+    <div class="field"><label>Color</label><div class="colorRow" id="f_colorRow">${COLORS.map(c=>`<div class="colorDot ${q.color===c?'sel':''}" style="background:var(--${c})" onclick="QC.pickColor('${c}')"></div>`).join('')}</div></div>
+    <div class="field"><label>Repeats</label>
+      <select id="f_sched">${[['daily','Every Day'],['weekdays','Weekdays Only'],['weekends','Weekends Only'],['weekly','Once a Week'],['onetime','One-Time Only']].map(([v,l])=>`<option value="${v}" ${q.schedule===v?'selected':''}>${l}</option>`).join('')}</select>
+    </div>
+    <div class="rowFields">
+      <div class="field"><label>Max times per day (blank = unlimited)</label><input id="f_maxday" type="number" min="0" value="${q.maxPerDay||''}"></div>
+      <div class="field"><label>Max times total (blank = unlimited)</label><input id="f_maxtotal" type="number" min="0" value="${q.maxTotal||''}"></div>
+    </div>
+    <div class="toggleRow"><span style="font-weight:700;">Active (visible to child)</span><div class="switch ${q.active?'on':''}" id="f_active" onclick="this.classList.toggle('on')"><i></i></div></div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn primary block" onclick="QC.saveQuest('${id||''}')">💾 Save Quest</button>
+    </div>
+    ${id?`<button class="btn ghost block" style="margin-top:10px;color:var(--coral-dk);" onclick="QC.deleteQuest('${id}')">🗑️ Delete Quest</button>`:''}
+  `);
+}
+let pickedColor=null;
+function pickColor(c){ pickedColor=c; document.querySelectorAll('#f_colorRow .colorDot').forEach(d=>d.classList.remove('sel')); event.target.classList.add('sel'); }
+function saveQuest(id){
+  const val=x=>document.getElementById(x).value;
+  const data={
+    emoji: val('f_emoji')||'⭐', title: val('f_title')||'Untitled Quest', desc: val('f_desc'),
+    category: val('f_cat'), difficulty: val('f_diff'),
+    coins: Math.max(0, parseInt(val('f_coins'))||0), xp: Math.max(0, parseInt(val('f_xp'))||0),
+    schedule: val('f_sched'),
+    maxPerDay: val('f_maxday')? parseInt(val('f_maxday')) : null,
+    maxTotal: val('f_maxtotal')? parseInt(val('f_maxtotal')) : null,
+    active: document.getElementById('f_active').classList.contains('on')
+  };
+  // determine color robustly
+  const selDot=document.querySelector('#f_colorRow .colorDot.sel');
+  if(selDot){ const idx=[...selDot.parentNode.children].indexOf(selDot); data.color=COLORS[idx]; }
+  if(id){ Object.assign(DB.quests.find(q=>q.id===id), data); logHistory('quest_edit',`✏️ Edited quest: ${data.title}`); }
+  else { data.id=uid(); DB.quests.push(data); logHistory('quest_new',`➕ New quest: ${data.title}`); }
+  save(); closeSheet(); renderParentContent(); toast('Quest saved!');
+  pickedColor=null;
+}
+function deleteQuest(id){
+  if(!confirm('Delete this quest?')) return;
+  DB.quests=DB.quests.filter(q=>q.id!==id); save(); closeSheet(); renderParentContent();
+}
+
+/* ---------- REWARD MANAGER ---------- */
+function renderRewardManager(){
+  return `<button class="btn primary block" onclick="QC.editReward(null)">➕ Create New Reward</button>
+  <div style="margin-top:14px;">
+  ${DB.rewards.map(r=>`
+    <div class="card" style="opacity:${r.visible?1:.5}">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;gap:10px;align-items:center;"><span style="font-size:26px;">${r.emoji}</span>
+          <div><div style="font-weight:800;">${r.name}</div><div style="font-size:11px;color:var(--ink-soft);">${r.category} · 🪙${r.cost} · Stock: ${r.stock==null?'∞':r.stock}</div></div>
+        </div>
+        <button class="btn ghost small" onclick="QC.editReward('${r.id}')">Edit</button>
+      </div>
+    </div>`).join('') || '<div class="empty">No rewards yet</div>'}
+  </div>`;
+}
+function editReward(id){
+  const r = id ? DB.rewards.find(x=>x.id===id) : {id:null,emoji:'🎁',name:'',desc:'',cost:10,category:'Treats',stock:null,visible:true};
+  openSheet(`
+    <div class="sheetTitle">${id?'Edit':'New'} Reward</div>
+    <div class="rowFields">
+      <div class="field"><label>Emoji</label><input id="r_emoji" maxlength="4" value="${r.emoji}"></div>
+      <div class="field" style="flex:2"><label>Name</label><input id="r_name" value="${escAttr(r.name)}" placeholder="Ice cream treat"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea id="r_desc">${r.desc||''}</textarea></div>
+    <div class="rowFields">
+      <div class="field"><label>Category</label>
+        <select id="r_cat">${['Screen Time','Treats','Privileges','Family','Toys','Outings','Mystery','Other'].map(c=>`<option ${r.category===c?'selected':''}>${c}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Coin Cost</label><input id="r_cost" type="number" min="0" value="${r.cost}"></div>
+    </div>
+    <div class="field"><label>Stock quantity (blank = unlimited)</label><input id="r_stock" type="number" min="0" value="${r.stock==null?'':r.stock}"></div>
+    <div class="toggleRow"><span style="font-weight:700;">Visible in Shop</span><div class="switch ${r.visible?'on':''}" id="r_visible" onclick="this.classList.toggle('on')"><i></i></div></div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn primary block" onclick="QC.saveReward('${id||''}')">💾 Save Reward</button>
+    </div>
+    ${id?`<button class="btn ghost block" style="margin-top:10px;color:var(--coral-dk);" onclick="QC.deleteReward('${id}')">🗑️ Delete Reward</button>`:''}
+  `);
+}
+function saveReward(id){
+  const val=x=>document.getElementById(x).value;
+  const data={ emoji: val('r_emoji')||'🎁', name: val('r_name')||'Reward', desc: val('r_desc'), category: val('r_cat'),
+    cost: Math.max(0, parseInt(val('r_cost'))||0), stock: val('r_stock')? parseInt(val('r_stock')) : null,
+    visible: document.getElementById('r_visible').classList.contains('on') };
+  if(id){ Object.assign(DB.rewards.find(r=>r.id===id), data); logHistory('reward_edit',`✏️ Edited reward: ${data.name}`); }
+  else { data.id=uid(); DB.rewards.push(data); logHistory('reward_new',`➕ New reward: ${data.name}`); }
+  save(); closeSheet(); renderParentContent(); toast('Reward saved!');
+}
+function deleteReward(id){
+  if(!confirm('Delete this reward?')) return;
+  DB.rewards=DB.rewards.filter(r=>r.id!==id); save(); closeSheet(); renderParentContent();
+}
+
+/* ---------- COIN MANAGER ---------- */
+function renderCoinManager(){
+  return `
+  <div class="card" style="text-align:center;">
+    <div style="font-size:13px;color:var(--ink-soft);font-weight:700;">Current Balance</div>
+    <div style="font-size:36px;font-weight:900;">🪙 ${DB.coins.current}</div>
+  </div>
+  <div class="section-title">Manual Adjustment</div>
+  <div class="card">
+    <div class="rowFields">
+      <div class="field"><label>Amount</label><input id="c_amt" type="number" min="0" value="10"></div>
+      <div class="field"><label>Type</label><select id="c_type"><option value="add">Add Coins</option><option value="sub">Subtract Coins</option></select></div>
+    </div>
+    <div class="field"><label>Reason (required)</label><input id="c_reason" placeholder="e.g. Bonus for great behavior"></div>
+    <div class="field"><label>Adult</label><select id="c_adult">${DB.adults.map(a=>`<option>${a.name}</option>`).join('')}</select></div>
+    <button class="btn primary block" onclick="QC.applyCoinAdjust()">Apply Adjustment</button>
+  </div>`;
+}
+function applyCoinAdjust(){
+  const amt=Math.max(0, parseInt(document.getElementById('c_amt').value)||0);
+  const type=document.getElementById('c_type').value;
+  const reason=document.getElementById('c_reason').value.trim();
+  const adult=document.getElementById('c_adult').value;
+  if(!reason){ toast('Please add a reason'); return; }
+  if(amt<=0){ toast('Enter an amount'); return; }
+  if(type==='add'){ DB.coins.current+=amt; DB.coins.lifetime+=amt; if(DB.coins.current>DB.maxBalance) DB.maxBalance=DB.coins.current; }
+  else { DB.coins.current=Math.max(0,DB.coins.current-amt); DB.coins.spent+=amt; }
+  logHistory('coin_adjust', `${type==='add'?'➕':'➖'} ${amt} coins`, reason, adult);
+  save(); renderParentContent(); toast('Balance updated');
+}
+
+/* ---------- ADULTS ---------- */
+function renderAdults(){
+  return `<button class="btn primary block" onclick="QC.editAdult()">➕ Add Adult</button>
+  <div style="margin-top:14px;">
+  ${DB.adults.map(a=>`
+    <div class="card" style="display:flex;align-items:center;gap:12px;">
+      <div class="avatarCircle" style="width:44px;height:44px;font-size:22px;">${a.avatar}</div>
+      <div style="flex:1;"><div style="font-weight:800;">${a.name}</div><div style="font-size:11px;color:var(--ink-soft);">${a.permission}</div></div>
+      ${DB.adults.length>1?`<button class="btn ghost small" onclick="QC.deleteAdult('${a.id}')">🗑️</button>`:''}
+    </div>`).join('')}
+  </div>`;
+}
+function editAdult(){
+  openSheet(`<div class="sheetTitle">Add Adult</div>
+  <div class="rowFields"><div class="field"><label>Icon</label><input id="a_icon" maxlength="4" value="👤"></div>
+  <div class="field" style="flex:2"><label>Name</label><input id="a_name" placeholder="Mom, Dad, Grandma..."></div></div>
+  <div class="field"><label>Permission</label><select id="a_perm"><option>Admin</option><option>Helper</option></select></div>
+  <button class="btn primary block" onclick="QC.saveAdult()">Save</button>`);
+}
+function saveAdult(){
+  const name=document.getElementById('a_name').value.trim(); if(!name){toast('Enter a name');return;}
+  DB.adults.push({id:uid(), name, avatar:document.getElementById('a_icon').value||'👤', permission:document.getElementById('a_perm').value});
+  save(); closeSheet(); renderParentContent();
+}
+function deleteAdult(id){ if(!confirm('Remove this adult?'))return; DB.adults=DB.adults.filter(a=>a.id!==id); save(); renderParentContent(); }
+
+/* ---------- ANALYTICS ---------- */
+function renderAnalytics(){
+  const approved=DB.questLog.filter(q=>q.status==='approved');
+  const t=todayStr();
+  const coinsToday=approved.filter(q=>q.date.slice(0,10)===t).reduce((s,q)=>s+q.snapshot.coins,0);
+  const weekAgo=Date.now()-6*86400000;
+  const coinsWeek=approved.filter(q=>new Date(q.date).getTime()>=weekAgo).reduce((s,q)=>s+q.snapshot.coins,0);
+  const catCounts={}; approved.forEach(q=>{const c=q.snapshot.category; catCounts[c]=(catCounts[c]||0)+1;});
+  const favCat=Object.entries(catCounts).sort((a,b)=>b[1]-a[1])[0];
+  const questCounts={}; approved.forEach(q=>{questCounts[q.snapshot.title]=(questCounts[q.snapshot.title]||0)+1;});
+  const favQuest=Object.entries(questCounts).sort((a,b)=>b[1]-a[1])[0];
+  const dayCounts=[0,0,0,0,0,0,0]; approved.forEach(q=>dayCounts[new Date(q.date).getDay()]++);
+  const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const bestDayIdx=dayCounts.indexOf(Math.max(...dayCounts));
+  // last 7 days bar chart
+  const days=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); return d.toISOString().slice(0,10); });
+  const dayVals=days.map(d=> approved.filter(q=>q.date.slice(0,10)===d).reduce((s,q)=>s+q.snapshot.coins,0));
+  const maxVal=Math.max(1,...dayVals);
+
+  return `
+  <div class="grid2">
+    <div class="card" style="text-align:center;"><b style="font-size:20px;">🪙 ${coinsToday}</b><div style="font-size:11px;color:var(--ink-soft);font-weight:700;">Today</div></div>
+    <div class="card" style="text-align:center;"><b style="font-size:20px;">🪙 ${coinsWeek}</b><div style="font-size:11px;color:var(--ink-soft);font-weight:700;">This Week</div></div>
+    <div class="card" style="text-align:center;"><b style="font-size:20px;">🪙 ${DB.coins.lifetime}</b><div style="font-size:11px;color:var(--ink-soft);font-weight:700;">Lifetime</div></div>
+    <div class="card" style="text-align:center;"><b style="font-size:20px;">🪙 ${DB.coins.spent}</b><div style="font-size:11px;color:var(--ink-soft);font-weight:700;">Spent</div></div>
+  </div>
+  <div class="card">
+    <div class="section-title" style="margin-top:0;">Last 7 Days — Coins Earned</div>
+    <div class="bars">${dayVals.map((v,i)=>`<div class="col" style="height:${Math.max(4,v/maxVal*90)}px;"><span class="colLbl">${dayNames[new Date(days[i]).getDay()]}</span></div>`).join('')}</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div style="font-size:11px;color:var(--ink-soft);font-weight:800;">FAVORITE QUEST</div><div style="font-weight:800;margin-top:4px;">${favQuest? favQuest[0]:'—'}</div></div>
+    <div class="card"><div style="font-size:11px;color:var(--ink-soft);font-weight:800;">FAVORITE CATEGORY</div><div style="font-weight:800;margin-top:4px;">${favCat? favCat[0]:'—'}</div></div>
+    <div class="card"><div style="font-size:11px;color:var(--ink-soft);font-weight:800;">BEST WEEKDAY</div><div style="font-weight:800;margin-top:4px;">${dayCounts.some(v=>v>0)?dayNames[bestDayIdx]:'—'}</div></div>
+    <div class="card"><div style="font-size:11px;color:var(--ink-soft);font-weight:800;">CURRENT / BEST STREAK</div><div style="font-weight:800;margin-top:4px;">${DB.streak.current} / ${DB.streak.longest} days</div></div>
+  </div>
+  <div class="section-title">Reward Redemption History</div>
+  <div class="card">${DB.rewardRequests.filter(r=>r.status==='approved').slice(0,8).map(r=>`<div class="histRow"><div class="histMain">${r.snapshot.emoji} ${r.snapshot.name}</div><span class="chip">🪙${r.snapshot.cost}</span></div>`).join('')||'<div class="empty">None yet</div>'}</div>`;
+}
+
+/* ---------- HISTORY ---------- */
+let histFilter='all', histSearch='';
+function renderHistoryPanel(){
+  const types=[['all','All'],['quest_approved','Quests ✅'],['quest_denied','Quests ❌'],['reward_approved','Rewards ✅'],['reward_denied','Rewards ❌'],['coin_adjust','Coin Adjust'],['achievement','Achievements'],['streak','Streaks']];
+  const filtered=DB.history.filter(h=>(histFilter==='all'||h.type===histFilter) && (h.text.toLowerCase().includes(histSearch.toLowerCase())));
+  return `
+  <div class="field"><input placeholder="Search history..." value="${escAttr(histSearch)}" oninput="QC.setHistSearch(this.value)"></div>
+  <div class="parentNav">${types.map(([id,l])=>`<button class="${histFilter===id?'active':''}" onclick="QC.setHistFilter('${id}')">${l}</button>`).join('')}</div>
+  <div class="card">${filtered.slice(0,150).map(h=>histRow(h)).join('')||'<div class="empty">Nothing found</div>'}</div>
+  <button class="btn ghost block" onclick="QC.exportHistory()">⬇️ Export History (JSON)</button>`;
+}
+function setHistFilter(id){ histFilter=id; renderParentContent(); }
+function setHistSearch(v){ histSearch=v; renderParentContent(); document.querySelector('#parentContent input')?.focus(); }
+function exportHistory(){ downloadJSON(DB.history, 'quest-coins-history.json'); }
+
+/* ---------- SETTINGS ---------- */
+function renderSettings(){
+  return `
+  <div class="section-title">Child</div>
+  <div class="card">
+    <div class="field"><label>Name</label><input id="s_name" value="${escAttr(DB.child.name)}"></div>
+    <div class="field"><label>Avatar</label><input id="s_avatar" maxlength="4" value="${DB.child.avatar}"></div>
+    <button class="btn primary block" onclick="QC.saveChildInfo()">Save</button>
+  </div>
+  <div class="section-title">Security</div>
+  <div class="card"><button class="btn ghost block" onclick="QC.changePin()">🔐 Change PIN</button></div>
+  <div class="section-title">Appearance</div>
+  <div class="card">
+    <div class="field"><label>Theme</label>
+      <select id="s_theme" onchange="QC.setTheme(this.value)">
+        ${['sunny','ocean','forest','galaxy','candy','castle'].map(t=>`<option value="${t}" ${DB.settings.theme===t?'selected':''}>${cap(t)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="toggleRow"><span style="font-weight:700;">Animations</span><div class="switch ${DB.settings.animations?'on':''}" onclick="QC.toggleSetting(this,'animations')"><i></i></div></div>
+    <div class="toggleRow"><span style="font-weight:700;">Seasonal Decorations</span><div class="switch ${DB.settings.seasonal?'on':''}" onclick="QC.toggleSetting(this,'seasonal')"><i></i></div></div>
+  </div>
+  <div class="section-title">Reset Options</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+    <button class="btn ghost" onclick="QC.resetPart('streak')">Reset Streak</button>
+    <button class="btn ghost" onclick="QC.resetPart('coins')">Reset Coins</button>
+    <button class="btn ghost" onclick="QC.resetPart('xp')">Reset XP & Level</button>
+    <button class="btn ghost" onclick="QC.resetPart('achievements')">Reset Achievements</button>
+  </div>
+  <div class="section-title">Backup</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+    <button class="btn warm" onclick="QC.exportBackup()">⬇️ Export Full Backup</button>
+    <label class="btn ghost" style="text-align:center;">⬆️ Import Backup<input type="file" accept="application/json" style="display:none" onchange="QC.importBackup(event)"></label>
+  </div>
+  <div class="section-title" style="color:var(--coral-dk);">Danger Zone</div>
+  <div class="card"><button class="btn pink block" onclick="QC.eraseAll()">🗑️ Erase All Data</button></div>`;
+}
+function saveChildInfo(){ DB.child.name=document.getElementById('s_name').value||'Adventurer'; DB.child.avatar=document.getElementById('s_avatar').value||'🦊'; save(); renderHome(); toast('Saved!'); }
+function changePin(){ pinSetupFirst=null; openPinPad('setup', ()=>toast('PIN updated 🔐')); }
+function setTheme(t){ DB.settings.theme=t; document.body.setAttribute('data-theme', t); save(); }
+function toggleSetting(el,key){ el.classList.toggle('on'); DB.settings[key]=el.classList.contains('on'); document.body.setAttribute('data-anim', DB.settings.animations?'on':'off'); save(); renderSeasonDeco(); }
+function resetPart(part){
+  if(!confirm('Are you sure? This cannot be undone.')) return;
+  if(part==='streak') DB.streak={current:0,longest:0,lastDate:null};
+  if(part==='coins') DB.coins={current:0,lifetime:0,spent:0};
+  if(part==='xp'){ DB.child.xp=0; DB.child.level=1; DB.child.title=titleForLevel(1); }
+  if(part==='achievements'){ DB.unlockedAchievements=[]; DB.unlockedStickers=[]; }
+  logHistory('reset', `⚠️ Reset: ${part}`);
+  save(); renderParentContent(); renderHome(); toast('Reset complete');
+}
+function exportBackup(){ downloadJSON(DB, 'quest-coins-backup.json'); }
+function importBackup(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{ try{ const data=JSON.parse(reader.result); DB=migrate(data); save(); toast('Backup restored!'); renderAll(); }catch(err){ toast('Invalid backup file'); } };
+  reader.readAsText(file);
+}
+function eraseAll(){
+  if(!confirm('This will erase EVERYTHING. Are you sure?')) return;
+  if(!confirm('Really erase all data? This cannot be undone.')) return;
+  localStorage.removeItem(STORE_KEY); DB=seedDB(); save(); toast('All data erased'); showView('home');
+}
+function downloadJSON(obj,filename){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ============================================================
+   ACTION WRAPPERS (approval buttons)
+   ============================================================ */
+function currentAdultName(){ return DB.adults[0]?DB.adults[0].name:'Parent'; }
+function doApproveQuest(id){ openNoteSheet('Approve Quest', (note,adult)=>{ approveQuest(id,note,adult); renderParentContent(); toast('Approved! 🎉'); }); }
+function doDenyQuest(id){ openNoteSheet('Deny Quest', (note,adult)=>{ denyQuest(id,note,adult); renderParentContent(); toast('Denied'); }); }
+function doApproveReward(id){ openNoteSheet('Approve Reward', (note,adult)=>{ approveReward(id,adult); renderParentContent(); toast('Approved! 🎁'); }); }
+function doDenyReward(id){ openNoteSheet('Deny Reward', (note,adult)=>{ denyReward(id,note,adult); renderParentContent(); toast('Denied'); }); }
+function openNoteSheet(title,cb){
+  openSheet(`<div class="sheetTitle">${title}</div>
+    <div class="field"><label>Adult</label><select id="n_adult">${DB.adults.map(a=>`<option>${a.name}</option>`).join('')}</select></div>
+    <div class="field"><label>Note (optional)</label><textarea id="n_note" placeholder="Great job!"></textarea></div>
+    <button class="btn primary block" onclick="QC.confirmNote()">Confirm</button>`);
+  window._noteCb=cb;
+}
+function confirmNote(){ const note=document.getElementById('n_note').value; const adult=document.getElementById('n_adult').value; closeSheet(); window._noteCb && window._noteCb(note,adult); }
+
+/* ============================================================
+   SEASONAL DECORATIONS
+   ============================================================ */
+function renderSeasonDeco(){
+  const el=document.getElementById('seasonDeco'); el.innerHTML='';
+  if(!DB.settings.seasonal) return;
+  const m=new Date().getMonth();
+  let emojis=[]; 
+  if(m>=2&&m<=4) emojis=['🌸','🌷','🐝','🌿'];
+  else if(m>=5&&m<=7) emojis=['☀️','🍉','🌻','🐚'];
+  else if(m>=8&&m<=10) emojis=['🍁','🎃','🌰','🍂'];
+  else emojis=['❄️','⛄','🌨️','✨'];
+  for(let i=0;i<10;i++){
+    const s=document.createElement('span');
+    s.textContent=emojis[i%emojis.length];
+    s.style.left=(i*10+Math.random()*5)+'%';
+    s.style.animationDuration=(10+Math.random()*8)+'s';
+    s.style.animationDelay=(-Math.random()*10)+'s';
+    el.appendChild(s);
+  }
+}
+
+/* ============================================================
+   DAILY LOGIN GIFT
+   ============================================================ */
+function checkDailyLoginGift(){
+  const t=todayStr();
+  const ls=DB.loginStreak;
+  if(ls.lastDate===t) return; // already visited today
+  const y=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  if(ls.lastDate===y){ ls.current+=1; } else { ls.current=1; }
+  ls.lastDate=t; ls.claimedToday=false;
+  save();
+  const gift=LOGIN_GIFTS[(ls.current-1)%7];
+  showLoginGiftPopup(gift, ((ls.current-1)%7)+1);
+}
+function showLoginGiftPopup(gift, dayNum){
+  const p=document.createElement('div'); p.className='levelPopup';
+  p.innerHTML=`<div class="box"><div class="big">🎁</div><h2>Day ${dayNum} Login Gift!</h2><p>You earned: <b>${gift.label}</b></p><button class="btn primary block" style="margin-top:14px;" onclick="QC.claimLoginGift()">Claim!</button></div>`;
+  document.body.appendChild(p);
+  window._pendingLoginGift={p, gift};
+}
+function claimLoginGift(){
+  const pending=window._pendingLoginGift; if(!pending) return;
+  const {p,gift}=pending;
+  DB.loginStreak.claimedToday=true;
+  if(gift.type==='coins'){ DB.coins.current+=gift.amt; DB.coins.lifetime+=gift.amt; }
+  if(gift.type==='xp'){ addXP(gift.amt); }
+  if(gift.type==='sticker'){
+    const remaining=STICKERS.map((_,i)=>i).filter(i=>!DB.unlockedStickers.includes(i));
+    if(remaining.length){ const idx=remaining[Math.floor(Math.random()*remaining.length)]; DB.unlockedStickers.push(idx); }
+  }
+  if(gift.type==='chest'){ DB.unopenedChests.push({id:uid(), tier:gift.tier||'small', date:new Date().toISOString(), source:'login'}); }
+  logHistory('login_gift', `🎁 Daily Login Gift`, gift.label);
+  checkAchievements(); checkMilestones(); save();
+  confettiBurst(30);
+  p.remove(); window._pendingLoginGift=null;
+  toast(`🎁 Claimed: ${gift.label}!`);
+  renderHome(); renderShop();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function escAttr(s){ return (s||'').replace(/"/g,'&quot;'); }
+function renderAll(){
+  document.body.setAttribute('data-theme', DB.settings.theme||'sunny');
+  document.body.setAttribute('data-anim', DB.settings.animations===false?'off':'on');
+  renderSeasonDeco();
+  showView(currentView || 'home');
+  updateTabIndicator('home');
+  checkDailyLoginGift();
+}
+window.QC = {
+  doQuest:(id,el)=>{ submitQuest(id, el); flyCoins(el,0); },
+  doReward: submitReward,
+  claimDaily: claimDailyMission, claimWeekly, markMissionDone,
+  pinPress, setParentTab,
+  editQuest, saveQuest, deleteQuest, pickColor,
+  editReward, saveReward, deleteReward,
+  applyCoinAdjust, editAdult, saveAdult, deleteAdult,
+  setHistFilter, setHistSearch, exportHistory,
+  saveChildInfo, changePin, setTheme, toggleSetting, resetPart, exportBackup, importBackup, eraseAll,
+  doApproveQuest, doDenyQuest, doApproveReward, doDenyReward, confirmNote,
+  toggleQuestFav, openChest, spinWheel, claimLoginGift,
+  approveAllQuests, denyAllQuests, approveAllRewards, denyAllRewards
+};
+
+// prevent iOS double-tap zoom on buttons
+document.addEventListener('touchend', function(e){}, {passive:true});
+renderAll();
+})();
+</script>
+</body>
+</html>
